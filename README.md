@@ -82,3 +82,17 @@ CLI 的 `demo` 与 Web 表单调用同一个 `dock_check.app.service.execute`，
 ## 许可
 
 MIT。作者署名 shiyi。
+
+## 界面证据
+
+以下为本机实跑、Playwright + Chrome 无头截图的真实页面，不是效果图：
+
+![工作台 1280](assets/shots/dock-check-workbench-1280.png)
+
+![结果 390](assets/shots/dock-check-result-390.png)
+
+![工作台 360](assets/shots/dock-check-workbench-360.png)
+
+- 桌面工作台 1280、平板 768、手机 390 / 360 均已跑主流程。
+- 结果页、设置页各有一张手机截图，导出与设置保存由测试覆盖。
+- 全部截图见 `assets/shots/`。
