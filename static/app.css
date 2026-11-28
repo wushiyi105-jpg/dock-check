@@ -96,3 +96,5 @@ code{background:var(--bg);padding:1px 5px;border-radius:2px}
   nav{width:100%}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto;transition:none!important;animation:none!important}}
+
+.current-strip{display:flex;justify-content:space-between;gap:1rem;align-items:center;border:1px solid var(--line);background:var(--surface);padding:.85rem 1rem;margin:0 0 1rem;flex-wrap:wrap}.current-strip b{font-family:var(--serif);font-size:1.02rem}.current-strip .eyebrow{margin:0 .6rem .15rem 0;display:inline-block}

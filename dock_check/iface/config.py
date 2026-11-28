@@ -3,6 +3,7 @@ PRODUCT = {
     "repo": "dock-check",
     "package": "dock_check",
     "name": "Dock Check",
+  "scope": "local",
     "kicker": "采购收货",
     "headline": "货到了，先别签收，先把差异摆出来",
     "deck": "给门店或小仓的收货员：把采购单和送货单并排对齐，按箱规换算，现场记破损，签收前导出一张差异单。",
