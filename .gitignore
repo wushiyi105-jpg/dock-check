@@ -6,6 +6,7 @@ __pycache__/
 .mypy_cache/
 data/*.db
 data/settings.json
+data/photos/
 *.egg-info/
 dist/
 build/

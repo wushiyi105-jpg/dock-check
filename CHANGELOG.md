@@ -1,5 +1,15 @@
 # 变更记录
 
+## 0.1.3 · 2026-11-30
+
+- 收货工作台从「单张送货单一次对账」改为「一张采购单 + 两张送货单 + 逐行现场登记」；新增 `dock_check/domain/receipts.py` 和 `execute_receipt`。
+- 新增 `/app` 今日收货看板、`/app/receipts/{id}` 收货台、逐行 `count`、签收 `finalize`、可打印差异单和 `/media/` 现场照片。
+- 箱规换算支持 A-100 整箱、A-400 两批补足、A-600 两批补足；A-200 破损 2 瓶、A-300 短少 1 箱、A-500 未订购、A-700 短少 2 瓶。
+- `SqlStore.update` 使用 `BEGIN IMMEDIATE` 校验 revision；旧页面提交返回 409；照片限 JPEG/PNG、5 MB。
+- 收货台异常行置顶但保留行号；桌面表格收窄，手机 390 / 360 改为卡片行，保留 44px 以上操作区。
+- 新增 6 条收货流程测试；本地 17 passed，ruff 通过；新增 Playwright 截图 / JSON 证据脚本。
+- 边界：样例和现场照片是演示数据；真实用户 0；照片只在本地保留，不进 CSV。
+
 ## 0.1.1 · 2026-11-29
 
 - 新增独立模型设置页 `/app/settings/ai`：OpenAI 兼容 Base URL、模型名、Key；Key 以 Fernet 密文本机保存，页面只显示末四位。

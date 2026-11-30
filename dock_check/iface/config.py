@@ -1,31 +1,26 @@
 """Dock Check 页面事实：标题、字段和样例。"""
+from dock_check.domain.receipts import SEED_FIELDS
+
 PRODUCT = {
     "repo": "dock-check",
     "package": "dock_check",
     "name": "Dock Check",
-  "scope": "local",
+    "scope": "local",
     "kicker": "采购收货",
     "headline": "货到了，先别签收，先把差异摆出来",
-    "deck": "给门店或小仓的收货员：把采购单和送货单并排对齐，按箱规换算，现场记破损，签收前导出一张差异单。",
-    "action": "生成到货差异单",
-    "steps": ["贴采购单", "贴送货单并标破损", "核对差异并导出"],
-    "sample": {
-        "order": """sku,品名,数量,单位,箱规
-A-100,抽纸 3 层,24,包,24
-A-200,洗手液 500ml,12,瓶,6
-A-300,垃圾袋 50L,4,箱,1
-A-400,一次性手套 M,10,盒,10""",
-        "delivery": """sku,品名,数量,单位,破损
-A-100,抽纸 3 层,1,箱,0
-A-200,洗手液 500ml,10,瓶,0
-A-300,垃圾袋 50L,3,箱,0
-A-500,厨房纸,2,箱,0""",
-        "damage": "A-200,2",
-    },
+    "deck": "给门店或小仓的收货员：把采购单、两张送货单和现场实收放到同一张收货台上，按箱规换算，异常行置顶，签收前导出差异单。",
+    "action": "开始收货",
+    "steps": ["导入采购单", "核对两次送货", "登记实收并签收"],
+    "sample": SEED_FIELDS,
     "fields": [
+        {"name": "po_name", "label": "采购单名称", "rows": 1, "placeholder": "PO-2026-1130 门店补货"},
         {"name": "order", "label": "采购单 CSV", "rows": 6, "placeholder": "sku,品名,数量,单位,箱规"},
-        {"name": "delivery", "label": "送货单 CSV", "rows": 6, "placeholder": "sku,品名,数量,单位,破损"},
-        {"name": "damage", "label": "破损登记（SKU,数量）", "rows": 2, "placeholder": "A-200,2"},
+        {"name": "delivery1_name", "label": "第一张送货单名称", "rows": 1, "placeholder": "送货单 1 · 大车"},
+        {"name": "delivery1", "label": "第一张送货单 CSV", "rows": 6, "placeholder": "sku,品名,数量,单位,破损,备注"},
+        {"name": "delivery2_name", "label": "补送单名称（可空）", "rows": 1, "placeholder": "送货单 2 · 补送"},
+        {"name": "delivery2", "label": "补送单 CSV（可空）", "rows": 4, "placeholder": "sku,品名,数量,单位,破损,备注"},
+        {"name": "damage", "label": "破损登记（SKU,数量；分号分隔）", "rows": 2, "placeholder": "A-200,2"},
+        {"name": "actuals", "label": "现场实收（SKU,数量；可空，逐行登记）", "rows": 4, "placeholder": "A-100,24; A-200,12"},
     ],
     "theme": {
         "bg": "#eef0ea", "surface": "#fffdf7", "ink": "#1c2a24", "muted": "#68746c",
@@ -34,3 +29,4 @@ A-500,厨房纸,2,箱,0""",
         "serif": '"Georgia","Songti SC",serif', "radius": "2px",
     },
 }
+

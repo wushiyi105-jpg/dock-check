@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}{{ rec.result.title }}{% endblock %}
+{% block body %}
+<main class="shell receipt-shell">
+  <section class="hero small receipt-hero">
+    <a class="backlink" href="/app">← 回到今日收货</a>
+    <span class="rule">{{ p.kicker }} · {{ rec.created_at[:16].replace('T',' ') }}</span>
+    <div class="receipt-title-row">
+      <h1>{{ rec.result.title }}</h1>
+      <span class="state-badge {{ 'signed' if rec.result.state == 'signed' else 'open' }}">{{ '已签收' if rec.result.state == 'signed' else '待签收' }}</span>
+    </div>
+    <p class="deck">{{ rec.result.summary }}</p>
+  </section>
+
+  {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+
+  <div class="workspace receipt-workspace">
+    <section class="pad">
+      <div class="metrics receipt-metrics">{% for m in rec.result.metrics %}<div class="metric {{ m.tone }}"><span>{{ m.label }}</span><b>{{ m.value }}</b></div>{% endfor %}</div>
+      <div class="section-head"><div><span class="eyebrow">收货台</span><h2>采购与实收同行</h2></div><span class="fine">异常行置顶 · revision {{ rec.result.revision }}</span></div>
+
+      <div class="receipt-table-wrap">
+        <table class="receipt-table">
+          <thead><tr><th>行</th><th>SKU / 品名</th><th>采购 / 送货</th><th>实收</th><th>破损</th><th>差异 / 状态</th><th>本行操作</th></tr></thead>
+          <tbody>
+          {% for line in rec.result.lines %}
+            <tr id="line-{{ line.line_no }}" class="receipt-row status-{{ line.status }}">
+              <td class="line-no">{{ line.line_no }}</td>
+              <td class="line-name"><b>{{ line.sku }}</b><span>{{ line.name }}</span>{% if line.counted %}<em class="counted">已登记</em>{% else %}<em class="uncounted">待登记</em>{% endif %}{% if line.photo %}<a class="photo-link" href="/media/{{ rec.id }}/{{ line.photo }}">现场照片</a>{% endif %}
+                <input class="line-note" form="line-form-{{ line.line_no }}" type="text" name="note" value="{{ line.note }}" placeholder="备注（可选）" aria-label="第 {{ line.line_no }} 行备注" {% if rec.result.state == 'signed' %}disabled{% endif %}>
+              </td>
+              <td class="line-qty"><span class="mobile-label">采购 / 送货</span><b>采 {{ line.ordered }}</b><small>送 {{ line.delivered }} {{ line.unit }}</small><span class="source-note">箱规 {{ line.pack }}</span></td>
+              <td class="line-actual"><span class="mobile-label">实收</span><input class="num-input" form="line-form-{{ line.line_no }}" type="number" min="0" step="1" name="actual" value="{{ line.actual if line.actual is not none else '' }}" aria-label="第 {{ line.line_no }} 行实收" required {% if rec.result.state == 'signed' %}disabled{% endif %}><small>可用 {{ line.usable }} {{ line.unit }}</small></td>
+              <td class="line-damaged"><span class="mobile-label">破损</span><input class="num-input" form="line-form-{{ line.line_no }}" type="number" min="0" step="1" name="damaged" value="{{ line.damaged }}" aria-label="第 {{ line.line_no }} 行破损" {% if rec.result.state == 'signed' %}disabled{% endif %}></td>
+              <td class="line-status"><span class="status-tag {{ line.status }}">{{ line.status }}</span>{% if line.diff %}<small class="diff">{{ line.diff }} {{ line.unit }}</small>{% endif %}</td>
+              <td class="row-action">
+                {% if rec.result.state != 'signed' %}
+                <form id="line-form-{{ line.line_no }}" method="post" action="/app/receipts/{{ rec.id }}/count" enctype="multipart/form-data" class="line-form">
+                  <input type="hidden" name="line_no" value="{{ line.line_no }}">
+                  <input type="hidden" name="expected_revision" value="{{ rec.result.revision }}">
+                  <div class="photo-pick">
+                    <input class="photo-input" id="photo-{{ line.line_no }}" type="file" name="photo" accept="image/jpeg,image/png" aria-label="第 {{ line.line_no }} 行现场照片">
+                    <label class="photo-button" for="photo-{{ line.line_no }}">附照片</label>
+                  </div>
+                  <button class="btn tiny" type="submit">登记本行</button>
+                </form>
+                {% else %}<span class="fine">已锁定</span>{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if rec.result.state != 'signed' %}
+      <form method="post" action="/app/receipts/{{ rec.id }}/finalize" class="finalize-card">
+        <div><span class="eyebrow">签收前最后一步</span><h3>确认差异并锁定这张单</h3><p class="fine">锁定后行数据不再接受修改；仍可导出 CSV、Markdown 和打印单。{% if rec.result.metrics[2].value != '0' %}还有 {{ rec.result.metrics[2].value }} 行待登记，不能签收。{% endif %}</p></div>
+        <input type="hidden" name="expected_revision" value="{{ rec.result.revision }}">
+        <label class="field"><span>签收人</span><input type="text" name="signer" placeholder="写现场签收人的名字" required></label>
+        <label class="field"><span>签收备注</span><input type="text" name="note" placeholder="例如：短少已拍照，等供应商补送"></label>
+        <button class="btn" type="submit" {% if rec.result.metrics[2].value != '0' %}disabled{% endif %}>确认签收并锁定</button>
+      </form>
+      {% else %}
+      <div class="signed-block">
+        <span class="eyebrow">已签收</span>
+        <b>{{ rec.result.signature.signer }}</b>
+        <span>{{ rec.result.signature.signed_at[:19].replace('T',' ') }} · {{ rec.result.signature.note or '无备注' }}</span>
+      </div>
+      {% endif %}
+    </section>
+
+    <aside class="side receipt-actions">
+      <span class="eyebrow">单据动作</span>
+      <a class="btn" href="/app/records/{{ rec.id }}.csv">导出差异 CSV</a>
+      <a class="btn ghost" href="/app/records/{{ rec.id }}.md">导出 Markdown</a>
+      <a class="btn ghost" href="/app/receipts/{{ rec.id }}/print" target="_blank" rel="noopener">打印差异单</a>
+      <a class="btn ghost" href="/app">今日收货</a>
+      <p class="fine">CSV 由这张单的结果生成，不复制照片；照片仅在本地记录里引用。</p>
+      <div class="side-note"><b>这单怎么对</b><span>采购数量是基本单位；送货单里的箱/盒按上方箱规换算。实收也按基本单位登记。</span></div>
+    </aside>
+  </div>
+</main>
+<script>
+if (window.matchMedia('(max-width: 820px)').matches) {
+  document.querySelector('.receipt-table thead')?.remove();
+}
+document.querySelectorAll('.photo-input').forEach(input => {
+  input.addEventListener('change', () => {
+    const label = input.parentElement.querySelector('.photo-button');
+    if (label) label.textContent = input.files.length ? '已附照片' : '附照片';
+  });
+});
+</script>
+{% endblock %}

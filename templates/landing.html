@@ -15,7 +15,9 @@
     <p>{{ sample.summary }}</p>
     <div class="metrics">{% for m in sample.metrics %}<div class="metric {{ m.tone }}"><span>{{ m.label }}</span><b>{{ m.value }}</b></div>{% endfor %}</div>
     {% for section in sample.sections[:1] %}
-      <div class="mini-table"><table><thead><tr>{% for c in section.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead><tbody>{% for row in section.rows %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+      {% set cols = [0, 1, 3, 5, 8, 9] %}
+      <div class="mini-table landing-table"><table><thead><tr>{% for i in cols %}<th>{{ section.columns[i] }}</th>{% endfor %}</tr></thead><tbody>{% for row in section.rows %}<tr>{% for i in cols %}<td>{{ row[i] }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+      <p class="fine">上表只列异常行；完整 8 行在收货台。</p>
     {% endfor %}
     <p class="fine">这是本地种子数据的实际输出，不是效果图。</p>
   </section>

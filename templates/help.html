@@ -4,10 +4,13 @@
 <main class="shell narrow">
   <section class="hero small"><span class="rule">帮助</span><h1>怎么开始，失败了怎么找回</h1></section>
   <section class="pad prose">
-    <h3>三步</h3><ol><li>在工作台点「填入样例」，先看一遍结果。</li><li>换成自己的真实单据；错误会指出哪一列、哪一行。</li><li>打开记录页导出 CSV 或 Markdown，带走差异单。</li></ol>
-    <h3>数据在哪</h3><p>默认在 <code>data/{{ p.repo }}.db</code>；可用环境变量改路径。导出的文件由记录页生成，不额外复制隐私字段。</p>
-    <h3>模型没接入</h3><p>AI 助手会退回本地规则建议；所有结果都能在手工表单里改完再保存。模型 Key 由使用者自己配置。</p>
+    <h3>三步</h3><ol><li>在今日收货点「用这张样例开始收货」，先看异常行。</li><li>换成自己的采购单和两张送货单；建立后会进入逐行收货台，实收按基本单位登记。</li><li>每一行都能单独保存，签收前一键锁定，再导出差异 CSV、Markdown 或打印单。</li></ol>
+    <h3>数据在哪</h3><p>记录默认在 <code>data/{{ p.repo }}.db</code>；现场照片在 <code>data/photos/记录ID/</code>，只被这张单引用，不进 CSV。可用环境变量改数据库路径。</p>
+    <h3>失败和回退</h3><p>坏 CSV、重复 SKU、负数、破损大于实收、未登记完就签收，都会指出具体行并拒绝保存。旧版单次对账记录仍可打开和导出。</p>
+    <h3>模型没接入</h3><p>AI 助手只给字段草稿，不代替现场实收；模型 Key 由使用者自己配置，CI 不调用第三方模型。</p>
     <h3>支持</h3><p>在 GitHub 仓开 Issue，附上记录 ID 和复现输入；不要贴 Key 或隐私原文。</p>
+    <h3 id="project-author">作者与联系</h3>
+    <p>罗之之 · GitHub <a href="https://github.com/wushiyi105-jpg">@wushiyi105-jpg</a> · <a href="tel:+8615071889700">15071889700</a></p>
   </section>
 </main>
 {% endblock %}
