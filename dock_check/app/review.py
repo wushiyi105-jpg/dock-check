@@ -19,7 +19,7 @@ ALLOWED_TOOLS = {
     "receipt_context": "读取单据摘要、异常计数和按单位汇总；无参数。",
     "discrepancy_lines": "读取异常行；可选参数 statuses（破损/短少/多送/未订购/未到货/待登记）。",
     "line_context": "读取指定行号的计算明细；参数 line_no 为整数。",
-    "claim_basis": "按单位汇总破损、短少、未订购和多送，作为索赔草稿的计算依据；无参数。",
+    "claim_basis": "按单位汇总已盘点行的破损、短少、未订购和多送；待登记行单独列出且不计入；无参数。",
 }
 
 
@@ -69,6 +69,7 @@ def _line_view(line: dict[str, Any], include_notes: bool = False) -> dict[str, A
         "ordered": int(line["ordered"]),
         "delivered": int(line["delivered"]),
         "actual": line.get("actual"),
+        "counted": bool(line.get("counted")),
         "damaged": int(line["damaged"]),
         "usable": int(line["usable"]),
         "diff": int(line["diff"]),
@@ -85,6 +86,7 @@ def build_context(result: dict[str, Any], *, include_notes: bool = False) -> dic
     counts: dict[str, int] = {}
     for line in lines:
         counts[line["status"]] = counts.get(line["status"], 0) + 1
+    pending_count = sum(1 for line in lines if not line["counted"])
     return {
         "receipt_id": str(result.get("id", "")),
         "po_name": str(result.get("po_name", ""))[:200],
@@ -92,6 +94,7 @@ def build_context(result: dict[str, Any], *, include_notes: bool = False) -> dic
         "revision": int(result.get("revision", 1)),
         "summary": str(result.get("summary", ""))[:2000],
         "counts": counts,
+        "pending_count": pending_count,
         "unit_totals": [
             {
                 "unit": str(item["unit"]),
@@ -124,9 +127,18 @@ def _line_by_no(context: dict[str, Any], line_no: Any) -> dict[str, Any]:
 
 
 def _claim_basis(context: dict[str, Any]) -> dict[str, Any]:
+    """只汇总已盘点行；待登记行的数量未知，不能进入索赔金额。"""
     buckets: dict[str, dict[str, Any]] = {}
     lines: list[dict[str, Any]] = []
+    pending_lines: list[dict[str, Any]] = []
     for line in context["lines"]:
+        if not line["counted"]:
+            pending_lines.append({
+                "line_no": line["line_no"], "sku": line["sku"], "name": line["name"], "unit": line["unit"],
+                "ordered": int(line["ordered"]), "status": line["status"],
+                "reason": "尚未盘点，实收数量未知；未计入短少、多送或未订购",
+            })
+            continue
         short = max(0, int(line["ordered"]) - int(line["usable"])) if int(line["ordered"]) else 0
         over = max(0, int(line["usable"]) - int(line["ordered"])) if int(line["ordered"]) else 0
         unordered = int(line["usable"]) if int(line["ordered"]) == 0 else 0
@@ -151,26 +163,38 @@ def _claim_basis(context: dict[str, Any]) -> dict[str, Any]:
     return {
         "units": units,
         "lines": lines,
-        "summary": _basis_summary(units, lines),
-        "note": "短少=采购-可用；未订购=无采购行的可用数；破损单独列，均按单位分组。",
+        "pending_lines": pending_lines,
+        "pending_count": len(pending_lines),
+        "summary": _basis_summary(units, lines, pending_lines),
+        "note": (
+            "短少=采购-可用（仅已盘点行）；未订购=无采购行的已盘点可用数；破损单独列；"
+            "待登记行数量未知，未计入索赔，需盘点后再确认。"
+        ),
     }
 
 
-def _basis_summary(units: list[dict[str, Any]], lines: list[dict[str, Any]]) -> str:
-    if not lines:
-        return "没有需要索赔的差异行"
+def _basis_summary(
+    units: list[dict[str, Any]], lines: list[dict[str, Any]], pending_lines: list[dict[str, Any]],
+) -> str:
     parts = []
     for unit in units:
         parts.append(
             f"{unit['unit']}：短少 {unit['short']}、破损 {unit['damaged']}、未订购 {unit['unordered']}、多送 {unit['over']}"
         )
-    return f"{len(lines)} 行差异；" + "；".join(parts)
+    if lines:
+        summary = f"{len(lines)} 行已确认差异；" + "；".join(parts)
+    else:
+        summary = "没有已确认的索赔差异"
+    if pending_lines:
+        summary += f"；另有 {len(pending_lines)} 行待登记，数量未知，未计入索赔"
+    return summary
 
 
 def _tool_receipt_context(context: dict[str, Any]) -> dict[str, Any]:
     return {
         "summary": context["summary"],
         "counts": context["counts"],
+        "pending_count": context["pending_count"],
         "unit_totals": context["unit_totals"],
         "state": context["state"],
         "revision": context["revision"],
@@ -202,6 +226,16 @@ def _tool_discrepancy_lines(context: dict[str, Any], args: dict[str, Any]) -> di
 
 def _tool_line_context(context: dict[str, Any], args: dict[str, Any]) -> dict[str, Any]:
     line = _line_by_no(context, args.get("line_no"))
+    if not line["counted"]:
+        return {
+            "line": line,
+            "calculated": {
+                "short": 0, "over": 0, "unordered": 0, "damaged": 0, "confirmed": False,
+            },
+            "pending": True,
+            "summary": f"{line['sku']} 行 {line['line_no']}：待登记，实收数量未知，未计入短少",
+            "uncertainty": "该行尚未盘点，采购、实收和可用数量不能作为索赔依据；请先完成盘点。",
+        }
     short = max(0, int(line["ordered"]) - int(line["usable"])) if int(line["ordered"]) else 0
     over = max(0, int(line["usable"]) - int(line["ordered"])) if int(line["ordered"]) else 0
     return {
@@ -211,7 +245,9 @@ def _tool_line_context(context: dict[str, Any], args: dict[str, Any]) -> dict[st
             "over": over,
             "unordered": int(line["usable"]) if int(line["ordered"]) == 0 else 0,
             "damaged": int(line["damaged"]),
+            "confirmed": True,
         },
+        "pending": False,
         "summary": f"{line['sku']} 行 {line['line_no']}：{line['status']}，差异 {line['diff']} {line['unit']}",
     }
 
@@ -300,12 +336,16 @@ def _parse_judgment(payload: dict[str, Any], context: dict[str, Any], history: l
     except ValidationError as exc:
         raise ReviewError(f"模型判断字段不符合约定：{exc.errors()[0].get('msg', '校验失败')}") from None
     citations, dropped = _normalize_citations(context, history, judgment.citations)
+    uncertainties = [str(item)[:300] for item in judgment.uncertainties] + [f"来源未定位：{item}" for item in dropped]
+    pending_count = int(context.get("pending_count", 0))
+    if pending_count and not any("待登记" in item for item in uncertainties):
+        uncertainties.append(f"{pending_count} 行待登记，尚未盘点；相关数量未计入短少")
     return {
         "severity": judgment.severity,
         "categories": [str(item)[:40] for item in judgment.categories],
         "rationale": judgment.rationale,
         "citations": citations,
-        "uncertainties": [str(item)[:300] for item in judgment.uncertainties] + [f"来源未定位：{item}" for item in dropped],
+        "uncertainties": uncertainties,
     }
 
 
@@ -318,6 +358,9 @@ def _parse_explanation(payload: dict[str, Any], context: dict[str, Any], history
     uncertainty = explanation.uncertainty
     if dropped:
         uncertainty = (uncertainty + "；" if uncertainty else "") + f"来源未定位：{', '.join(dropped)}"
+    pending_count = int(context.get("pending_count", 0))
+    if pending_count and "待登记" not in uncertainty:
+        uncertainty = (uncertainty + "；" if uncertainty else "") + f"{pending_count} 行待登记，尚未盘点，未计入短少"
     return {
         "summary": explanation.summary,
         "points": [str(item)[:500] for item in explanation.points],
@@ -335,11 +378,18 @@ def _parse_claim(payload: dict[str, Any], context: dict[str, Any], history: list
     body = claim.body.strip()
     if not body:
         raise ReviewError("模型没有生成可保存的索赔草稿")
+    pending_count = int(context.get("pending_count", 0))
+    pending_notice = ""
+    if pending_count:
+        pending_notice = f"待核实：{pending_count} 行尚未盘点，未计入本次短少；请盘点后再确认索赔数量。"
+        if pending_notice not in body:
+            body = (body[:MAX_TEXT - len(pending_notice) - 2].rstrip() + "\n\n" + pending_notice).strip()
     return {
         "title": claim.title,
         "body": body,
         "citations": citations,
         "dropped_sources": dropped,
+        "pending_notice": pending_notice,
         "saved_at": "",
         "edited_at": "",
     }
@@ -417,6 +467,7 @@ def run_review(
         "po_name": str(result.get("po_name", "")),
         "state": str(result.get("state", "open")),
         "source_revision": int(result.get("revision", 1)),
+        "pending_count": int(context["pending_count"]),
         "revision": 1,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "model_label": model_label,

@@ -91,12 +91,14 @@ CLI 的 `demo` 与 Web 的收货台调用同一套 `dock_check.domain.receipts`�
 
 v0.1.6 新增一张单的 AI 复核：模型读取单据摘要和工具计算结果，先判断风险，再解释依据，最后生成可编辑的供应商差异/索赔草稿。规划只允许 `receipt_context`、`discrepancy_lines`、`line_context`、`claim_basis` 四个业务工具和 `finish`；每一步都把真实返回放回历史，再决定下一步。引用必须定位到 `line:`、`unit:`、`tool:` 或 `summary`，解析不到就不当事实。发送前必须勾选发送范围，默认不发照片、签收人、Key 和原始表单。完整方案见 `docs/AI_CAPABILITIES.md`。
 
+v0.1.7 修复复核边界：`actual` 缺失的行保持「待登记」，`line_context` 不计算短少，`claim_basis` 把待登记行单独列出且不计入索赔；判断、解释和草稿保留「待核实」。旧页面保存草稿现在返回 409，首版不被覆盖，本次编辑会挂回当前 revision 供用户再次保存。
+
 ## 工程
 
 - Python ≥3.10，FastAPI + Jinja + SQLite + SQLAlchemy + Alembic + Pydantic + Typer。
 - 分层：`domain/receipts.py` 纯规则；`app/service.py` 用例；`ports/store.py` 契约；`adapters/db.py` SQLite；`iface/` Web 与 CLI。
 - `Decimal` 计算，输出转整数基本单位；业务时间存 UTC。
-- 测试：`uv run pytest`；当前 28 条，覆盖种子、两次送货、破损 / 短少 / 未订购、单位分组、设置保存、照片、409、签收、坏导入，以及 AI 复核的发送确认、工具轨迹、来源解析、草稿保存和工具失败分支。
+- 测试：`uv run pytest`；当前 31 条，覆盖种子、两次送货、破损 / 短少 / 未订购、单位分组、设置保存、照片、409、签收、坏导入，以及 AI 复核的发送确认、工具轨迹、来源解析、待登记行、草稿冲突恢复和工具结果分支。
 - 类型检查：`uv run mypy dock_check`；19 个源文件 0 问题，CI 的 `Mypy` step 与本地同命令。
 - 迁移：`uv run alembic upgrade head`。
 
@@ -125,13 +127,21 @@ v0.1.6 新增一张单的 AI 复核：模型读取单据摘要和工具计算结
 
 ![AI 复核桌面 1280](assets/shots/dock-check-v0.1.6-review-1280.png)
 
+![待登记行复核 1280](assets/shots/dock-check-v0.1.7-review-pending-1280.png)
+
+![旧页面保存 409 1280](assets/shots/dock-check-v0.1.7-review-conflict-409-1280.png)
+
+![冲突恢复后 1280](assets/shots/dock-check-v0.1.7-review-recovered-1280.png)
+
 ![AI 复核手机 390](assets/shots/dock-check-v0.1.6-review-390.png)
+
+![待登记行复核手机 390](assets/shots/dock-check-v0.1.7-review-pending-390.png)
 
 ![手机设置刷新](assets/shots/dock-check-v0.1.5-settings-refreshed-390.png)
 
 - 桌面 1280、手机 390 均已跑样例主流程；单位汇总桌面为表格、手机为卡片，页面级 `scrollWidth` 等于视口。
 - 设置页保存返回 303 到 `/app/settings?saved=1`，显示「设置已保存」；移除查询串再打开，提示消失、值和单位仍保留。桌面与 390 手机各有保存、刷新两张截图。
-- 全部截图与 CSV / Markdown / UI 复算 JSON 见 `assets/shots/`、`assets/evidence/dock-check-v0.1.5-ui.json`；v0.1.4 的 5 张单位和 v0.1.3 的 12 张基线截图保留未删。
+- 全部截图与 CSV / Markdown / UI 复算 JSON 见 `assets/shots/`、`assets/evidence/dock-check-v0.1.7-review-ui.json`；v0.1.6、v0.1.5、v0.1.4 和 v0.1.3 的历史证据保留未删。
 
 ## 许可
 

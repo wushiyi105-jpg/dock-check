@@ -1,0 +1,73 @@
+{
+  "version": "v0.1.7",
+  "generated_at": "2026-12-01T20:24:47.647340+00:00",
+  "base_url": "http://127.0.0.1:8784",
+  "record_id": "a3aca4e38324",
+  "receipt_url": "http://127.0.0.1:8784/app/receipts/a3aca4e38324",
+  "review_url": "http://127.0.0.1:8784/app/reviews/45353d0f230f",
+  "review_id": "45353d0f230f",
+  "checks": {
+    "import_status": 303,
+    "settings_saved": true,
+    "pending_warning_visible": true,
+    "claim_has_pending_notice": true,
+    "tool_trace_count": 4,
+    "review_widths_1280": {
+      "inner": 1280,
+      "doc": 1280,
+      "body": 1280
+    },
+    "first_save_banner": true,
+    "conflict_http_status": 409,
+    "conflict_visible": true,
+    "conflict_preserved_input": true,
+    "conflict_did_not_overwrite": true,
+    "recovered_save_banner": true,
+    "recovered_body": true,
+    "review_md_status": 200,
+    "review_md_bytes": 1552,
+    "review_md_sha256": "be5f575f42a9c0a4fdd4200afd6e7bb30c4d0e395d8fb6fcb01fee07d9dc3712",
+    "recovered_md_has_second": true,
+    "review_widths_390": {
+      "inner": 390,
+      "doc": 390,
+      "body": 390
+    },
+    "review_mobile_no_overflow": true,
+    "review_mobile_pending_warning": true
+  },
+  "shots": [
+    {
+      "name": "review-pending-1280",
+      "file": "assets/shots/dock-check-v0.1.7-review-pending-1280.png",
+      "width": 1280,
+      "height": 2117,
+      "bytes": 177056,
+      "sha256": "ccec76303bfd4104bd496f1172fec28536a72e206c9ca82ec9730a4fcb140c16"
+    },
+    {
+      "name": "review-conflict-409-1280",
+      "file": "assets/shots/dock-check-v0.1.7-review-conflict-409-1280.png",
+      "width": 1280,
+      "height": 2215,
+      "bytes": 176491,
+      "sha256": "1dfee6168012d1cf70ed379163da5db4075f8d313a6421c530c5925c93d755c4"
+    },
+    {
+      "name": "review-recovered-1280",
+      "file": "assets/shots/dock-check-v0.1.7-review-recovered-1280.png",
+      "width": 1280,
+      "height": 2211,
+      "bytes": 176487,
+      "sha256": "6ac31bf437b2deef41d4c9485ebcb5a269db69721fdba8fa9c5c28f68a765be8"
+    },
+    {
+      "name": "review-pending-390",
+      "file": "assets/shots/dock-check-v0.1.7-review-pending-390.png",
+      "width": 390,
+      "height": 3996,
+      "bytes": 569489,
+      "sha256": "06e1330aa7c2af21eefdd54ff859e8c16318c631d96f6ea5c57686a8053e29ed"
+    }
+  ]
+}

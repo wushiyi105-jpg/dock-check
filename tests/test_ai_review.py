@@ -5,7 +5,7 @@ import json
 from fastapi.testclient import TestClient
 
 from dock_check.adapters.db import store
-from dock_check.app.review import run_review
+from dock_check.app.review import build_context, execute_tool, run_review
 from dock_check.app.service import execute_receipt
 from dock_check.domain.receipts import SEED_FIELDS
 from dock_check.iface import web
@@ -72,6 +72,79 @@ class CleanModel(ReviewModel):
 
     def judge_receipt(self, context, history):
         return {"severity": "none", "categories": [], "rationale": "所有行一致。", "citations": [{"source": "summary"}], "uncertainties": []}
+
+
+class ToolResultDrivenModel(ReviewModel):
+    """同一个决策器只读 history 里的真实工具结果，再决定下一动作。"""
+
+    def __init__(self):
+        super().__init__()
+        self.histories: list[list[dict]] = []
+
+    def plan_receipt(self, context, history):
+        self.plan_calls += 1
+        self.histories.append(json.loads(json.dumps(history, ensure_ascii=False)))
+        last = history[-1]
+        if last["tool"] == "receipt_context":
+            return {"action": "discrepancy_lines", "args": {}, "reason": "先读取全部异常行"}
+        if last["tool"] == "discrepancy_lines":
+            count = int(last.get("result", {}).get("count", -1))
+            if count > 0:
+                return {"action": "claim_basis", "args": {}, "reason": f"实际返回 {count} 行异常，继续汇总依据"}
+            return {"action": "finish", "args": {}, "reason": "实际返回 0 行异常，资料已足够"}
+        return {"action": "finish", "args": {}, "reason": "依据已汇总，结束"}
+
+    def judge_receipt(self, context, history):
+        return {
+            "severity": "low", "categories": ["差异"], "rationale": "按工具轨迹判断。",
+            "citations": [{"source": "summary"}], "uncertainties": [],
+        }
+
+    def explain_receipt(self, context, history, judgment):
+        return {"summary": "工具返回决定后续路径。", "points": [], "citations": [], "uncertainty": ""}
+
+    def generate_claim(self, context, history, judgment, explanation):
+        return {"title": "差异草稿", "body": "根据工具结果生成的草稿。", "citations": []}
+
+
+class PendingClaimModel(ReviewModel):
+    def plan_receipt(self, context, history):
+        self.plan_calls += 1
+        return {"action": "claim_basis", "args": {}, "reason": "先看已确认的索赔依据"}
+
+    def judge_receipt(self, context, history):
+        return {
+            "severity": "high", "categories": ["短少"], "rationale": "A-2 缺货 5 盒，A-3 短少 2 瓶；A-1 待登记。",
+            "citations": [{"source": "line:1.counted"}, {"source": "line:2.diff"}],
+            "uncertainties": [],
+        }
+
+    def explain_receipt(self, context, history, judgment):
+        return {
+            "summary": "已盘点行有短少；待登记行尚未盘点。",
+            "points": ["A-2 缺货 5 盒", "A-3 短少 2 瓶"], "citations": [{"source": "unit:盒.short"}],
+            "uncertainty": "",
+        }
+
+    def generate_claim(self, context, history, judgment, explanation):
+        return {
+            "title": "PO-PENDING 差异说明（草稿）",
+            "body": "A-2 缺货 5 盒，A-3 短少 2 瓶；A-1 尚未盘点。",
+            "citations": [{"source": "line:2.diff"}, {"source": "line:3.diff"}],
+        }
+
+
+def _pending_receipt_fields() -> dict[str, str]:
+    return {
+        "po_name": "PO-PENDING",
+        "order": "sku,品名,数量,单位,箱规\nA-1,待盘纸巾,10,箱,1\nA-2,缺货手套,5,盒,1\nA-3,部分短少,8,瓶,1",
+        "delivery1_name": "送货单 1",
+        "delivery1": "sku,品名,数量,单位,破损,备注\nA-1,待盘纸巾,10,箱,0,\nA-2,缺货手套,5,盒,0,\nA-3,部分短少,8,瓶,0,",
+        "delivery2_name": "",
+        "delivery2": "",
+        "damage": "",
+        "actuals": "A-2,0\nA-3,6",
+    }
 
 
 def _seed_receipt() -> str:
@@ -189,3 +262,112 @@ def test_review_markdown_is_json_serializable_for_evidence(tmp_path):
     json.dumps(result, ensure_ascii=False)
     assert result["sent_scope"]["include_notes"] is False
     assert "照片" in result["sent_scope"]["excluded"]
+
+
+def test_pending_line_is_not_counted_as_confirmed_short():
+    data = execute_receipt(_pending_receipt_fields())
+    context = build_context({**data["result"], "id": data["id"]})
+    assert context["pending_count"] == 1
+
+    pending = execute_tool("line_context", {"line_no": 1}, context)
+    assert pending["pending"] is True
+    assert pending["calculated"]["short"] == 0
+    assert pending["calculated"]["confirmed"] is False
+    assert "未计入短少" in pending["summary"]
+
+    basis = execute_tool("claim_basis", {}, context)
+    assert basis["pending_count"] == 1
+    assert basis["pending_lines"][0]["line_no"] == 1
+    assert all(item["line_no"] != 1 for item in basis["lines"])
+    units = {item["unit"]: item for item in basis["units"]}
+    assert units["盒"]["short"] == 5
+    assert units["瓶"]["short"] == 2
+    assert "另有 1 行待登记" in basis["summary"]
+
+    result = run_review(data["result"], PendingClaimModel(), data["id"], "fake-model")
+    assert result["pending_count"] == 1
+    assert "待核实：1 行尚未盘点" in result["claim"]["body"]
+    assert any("待登记" in item for item in result["judgment"]["uncertainties"])
+    assert "待登记" in result["explanation"]["uncertainty"]
+
+
+def test_stale_claim_save_returns_409_and_preserves_edit(tmp_path, monkeypatch):
+    receipt_id = _seed_receipt()
+    settings = _store(tmp_path)
+    settings.save_ai("https://example.com/v1", "fake-model", "sk-test-1234")
+    monkeypatch.setattr(web, "settings_store", settings)
+    monkeypatch.setattr(web, "build_model_client", lambda config: ReviewModel())
+    client = TestClient(web.app)
+    response = client.post(
+        f"/app/receipts/{receipt_id}/review",
+        data={"confirm_send": "1", "include_notes": "0"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    review_id = response.headers["location"].rsplit("/", 1)[-1]
+
+    first = client.post(
+        f"/app/reviews/{review_id}/claim",
+        data={"claim_body": "第一版：A-300 垃圾袋补 1 箱。", "expected_revision": "1"},
+        follow_redirects=False,
+    )
+    assert first.status_code == 303
+
+    stale = client.post(
+        f"/app/reviews/{review_id}/claim",
+        data={"claim_body": "第二版：旧页面编辑，必须保留。", "expected_revision": "1"},
+        follow_redirects=False,
+    )
+    assert stale.status_code == 409
+    assert "页面已更新（2）" in stale.text
+    assert "第二版：旧页面编辑，必须保留。" in stale.text
+    assert "你刚才的草稿已保留" in stale.text
+    stored = store.get(review_id)
+    assert stored is not None
+    assert stored["result"]["claim"]["body"] == "第一版：A-300 垃圾袋补 1 箱。"
+    assert stored["result"]["revision"] == 2
+
+    recovered = client.post(
+        f"/app/reviews/{review_id}/claim",
+        data={"claim_body": "第二版：旧页面编辑，必须保留。", "expected_revision": "2"},
+        follow_redirects=False,
+    )
+    assert recovered.status_code == 303
+    stored = store.get(review_id)
+    assert stored is not None
+    assert stored["result"]["claim"]["body"] == "第二版：旧页面编辑，必须保留。"
+
+
+def test_plan_reads_actual_tool_result_and_changes_next_action():
+    seeded_data = execute_receipt(SEED_FIELDS)
+    seeded_model = ToolResultDrivenModel()
+    seeded = run_review(seeded_data["result"], seeded_model, seeded_data["id"], "fake-model")
+    assert [step["tool"] for step in seeded["tool_trace"]] == [
+        "receipt_context", "discrepancy_lines", "claim_basis", "finish",
+    ]
+
+    clean_fields = {
+        "po_name": "PO-CLEAN",
+        "order": "sku,品名,数量,单位,箱规\nA-1,纸巾,10,包,1",
+        "delivery1_name": "送货单 1",
+        "delivery1": "sku,品名,数量,单位,破损,备注\nA-1,纸巾,10,包,0,齐",
+        "delivery2_name": "",
+        "delivery2": "",
+        "damage": "",
+        "actuals": "A-1,10",
+    }
+    clean_data = execute_receipt(clean_fields)
+    clean_model = ToolResultDrivenModel()
+    clean = run_review(clean_data["result"], clean_model, clean_data["id"], "fake-model")
+    assert [step["tool"] for step in clean["tool_trace"]] == [
+        "receipt_context", "discrepancy_lines", "finish",
+    ]
+
+    seeded_last = seeded_model.histories[1][-1]
+    clean_last = clean_model.histories[1][-1]
+    assert seeded_last["tool"] == "discrepancy_lines"
+    assert clean_last["tool"] == "discrepancy_lines"
+    assert seeded_last["result"]["count"] > 0
+    assert clean_last["result"]["count"] == 0
+    assert seeded["stop_reason"] == "finished"
+    assert clean["stop_reason"] == "finished"

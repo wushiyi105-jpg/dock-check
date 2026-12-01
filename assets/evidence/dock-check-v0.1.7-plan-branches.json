@@ -1,0 +1,403 @@
+{
+  "version": "v0.1.7",
+  "generated_at": "2026-12-01T20:21:56.457172+00:00",
+  "model": "local deterministic ToolResultDrivenModel (no network, no API key)",
+  "branches": {
+    "seeded": {
+      "receipt_id": "d126ab785ed8",
+      "po_name": "PO-2026-1130 门店补货",
+      "tool_sequence": [
+        "receipt_context",
+        "discrepancy_lines",
+        "claim_basis",
+        "finish"
+      ],
+      "stop_reason": "finished",
+      "second_plan_input_tail": {
+        "step": 2,
+        "tool": "discrepancy_lines",
+        "args": {},
+        "summary": "异常行 4 行",
+        "result": {
+          "lines": [
+            {
+              "line_no": 2,
+              "sku": "A-200",
+              "name": "洗手液 500ml",
+              "unit": "瓶",
+              "ordered": 12,
+              "delivered": 12,
+              "actual": 12,
+              "counted": true,
+              "damaged": 2,
+              "usable": 10,
+              "diff": -2,
+              "status": "破损"
+            },
+            {
+              "line_no": 8,
+              "sku": "A-500",
+              "name": "厨房纸",
+              "unit": "箱",
+              "ordered": 0,
+              "delivered": 2,
+              "actual": 2,
+              "counted": true,
+              "damaged": 0,
+              "usable": 2,
+              "diff": 2,
+              "status": "未订购"
+            },
+            {
+              "line_no": 3,
+              "sku": "A-300",
+              "name": "垃圾袋 50L",
+              "unit": "箱",
+              "ordered": 4,
+              "delivered": 3,
+              "actual": 3,
+              "counted": true,
+              "damaged": 0,
+              "usable": 3,
+              "diff": -1,
+              "status": "短少"
+            },
+            {
+              "line_no": 6,
+              "sku": "A-700",
+              "name": "洗洁精 1L",
+              "unit": "瓶",
+              "ordered": 8,
+              "delivered": 6,
+              "actual": 6,
+              "counted": true,
+              "damaged": 0,
+              "usable": 6,
+              "diff": -2,
+              "status": "短少"
+            }
+          ],
+          "count": 4,
+          "summary": "异常行 4 行"
+        }
+      },
+      "second_action": {
+        "action": "claim_basis",
+        "args": {},
+        "reason": "实际返回 4 行异常，继续汇总依据"
+      },
+      "trace": [
+        {
+          "step": 1,
+          "tool": "receipt_context",
+          "args": {},
+          "summary": "8 行，异常 4 行，待登记 0 行。",
+          "result": {
+            "summary": "8 行，4 行异常，0 行待登记；按单位 采购/实收/可用：包 30/30/30；瓶 20/18/16（破损 2）；箱 4/5/5；只 100/100/100；卷 3/3/3。",
+            "counts": {
+              "破损": 1,
+              "未订购": 1,
+              "一致": 4,
+              "短少": 2
+            },
+            "pending_count": 0,
+            "unit_totals": [
+              {
+                "unit": "包",
+                "lines": 2,
+                "pending": 0,
+                "ordered": 30,
+                "delivered": 30,
+                "actual": 30,
+                "damaged": 0,
+                "usable": 30,
+                "diff": 0
+              },
+              {
+                "unit": "瓶",
+                "lines": 2,
+                "pending": 0,
+                "ordered": 20,
+                "delivered": 18,
+                "actual": 18,
+                "damaged": 2,
+                "usable": 16,
+                "diff": -4
+              },
+              {
+                "unit": "箱",
+                "lines": 2,
+                "pending": 0,
+                "ordered": 4,
+                "delivered": 5,
+                "actual": 5,
+                "damaged": 0,
+                "usable": 5,
+                "diff": 1
+              },
+              {
+                "unit": "只",
+                "lines": 1,
+                "pending": 0,
+                "ordered": 100,
+                "delivered": 100,
+                "actual": 100,
+                "damaged": 0,
+                "usable": 100,
+                "diff": 0
+              },
+              {
+                "unit": "卷",
+                "lines": 1,
+                "pending": 0,
+                "ordered": 3,
+                "delivered": 3,
+                "actual": 3,
+                "damaged": 0,
+                "usable": 3,
+                "diff": 0
+              }
+            ],
+            "state": "open",
+            "revision": 1,
+            "quick_summary": "8 行，异常 4 行，待登记 0 行。"
+          }
+        },
+        {
+          "step": 2,
+          "tool": "discrepancy_lines",
+          "args": {},
+          "summary": "异常行 4 行",
+          "result": {
+            "lines": [
+              {
+                "line_no": 2,
+                "sku": "A-200",
+                "name": "洗手液 500ml",
+                "unit": "瓶",
+                "ordered": 12,
+                "delivered": 12,
+                "actual": 12,
+                "counted": true,
+                "damaged": 2,
+                "usable": 10,
+                "diff": -2,
+                "status": "破损"
+              },
+              {
+                "line_no": 8,
+                "sku": "A-500",
+                "name": "厨房纸",
+                "unit": "箱",
+                "ordered": 0,
+                "delivered": 2,
+                "actual": 2,
+                "counted": true,
+                "damaged": 0,
+                "usable": 2,
+                "diff": 2,
+                "status": "未订购"
+              },
+              {
+                "line_no": 3,
+                "sku": "A-300",
+                "name": "垃圾袋 50L",
+                "unit": "箱",
+                "ordered": 4,
+                "delivered": 3,
+                "actual": 3,
+                "counted": true,
+                "damaged": 0,
+                "usable": 3,
+                "diff": -1,
+                "status": "短少"
+              },
+              {
+                "line_no": 6,
+                "sku": "A-700",
+                "name": "洗洁精 1L",
+                "unit": "瓶",
+                "ordered": 8,
+                "delivered": 6,
+                "actual": 6,
+                "counted": true,
+                "damaged": 0,
+                "usable": 6,
+                "diff": -2,
+                "status": "短少"
+              }
+            ],
+            "count": 4,
+            "summary": "异常行 4 行"
+          }
+        },
+        {
+          "step": 3,
+          "tool": "claim_basis",
+          "args": {},
+          "summary": "4 行已确认差异；瓶：短少 4、破损 2、未订购 0、多送 0；箱：短少 1、破损 0、未订购 2、多送 0",
+          "result": {
+            "units": [
+              {
+                "unit": "瓶",
+                "short": 4,
+                "over": 0,
+                "unordered": 0,
+                "damaged": 2,
+                "lines": 2
+              },
+              {
+                "unit": "箱",
+                "short": 1,
+                "over": 0,
+                "unordered": 2,
+                "damaged": 0,
+                "lines": 2
+              }
+            ],
+            "lines": [
+              {
+                "line_no": 2,
+                "sku": "A-200",
+                "name": "洗手液 500ml",
+                "unit": "瓶",
+                "short": 2,
+                "over": 0,
+                "unordered": 0,
+                "damaged": 2,
+                "status": "破损"
+              },
+              {
+                "line_no": 8,
+                "sku": "A-500",
+                "name": "厨房纸",
+                "unit": "箱",
+                "short": 0,
+                "over": 0,
+                "unordered": 2,
+                "damaged": 0,
+                "status": "未订购"
+              },
+              {
+                "line_no": 3,
+                "sku": "A-300",
+                "name": "垃圾袋 50L",
+                "unit": "箱",
+                "short": 1,
+                "over": 0,
+                "unordered": 0,
+                "damaged": 0,
+                "status": "短少"
+              },
+              {
+                "line_no": 6,
+                "sku": "A-700",
+                "name": "洗洁精 1L",
+                "unit": "瓶",
+                "short": 2,
+                "over": 0,
+                "unordered": 0,
+                "damaged": 0,
+                "status": "短少"
+              }
+            ],
+            "pending_lines": [],
+            "pending_count": 0,
+            "summary": "4 行已确认差异；瓶：短少 4、破损 2、未订购 0、多送 0；箱：短少 1、破损 0、未订购 2、多送 0",
+            "note": "短少=采购-可用（仅已盘点行）；未订购=无采购行的已盘点可用数；破损单独列；待登记行数量未知，未计入索赔，需盘点后再确认。"
+          }
+        },
+        {
+          "step": 4,
+          "tool": "finish",
+          "args": {},
+          "summary": "依据已汇总，结束",
+          "result": {}
+        }
+      ]
+    },
+    "clean": {
+      "receipt_id": "6bd109aff647",
+      "po_name": "PO-CLEAN",
+      "tool_sequence": [
+        "receipt_context",
+        "discrepancy_lines",
+        "finish"
+      ],
+      "stop_reason": "finished",
+      "second_plan_input_tail": {
+        "step": 2,
+        "tool": "discrepancy_lines",
+        "args": {},
+        "summary": "没有异常行",
+        "result": {
+          "lines": [],
+          "count": 0,
+          "summary": "没有异常行"
+        }
+      },
+      "second_action": {
+        "action": "finish",
+        "args": {},
+        "reason": "实际返回 0 行异常，资料已足够"
+      },
+      "trace": [
+        {
+          "step": 1,
+          "tool": "receipt_context",
+          "args": {},
+          "summary": "1 行，异常 0 行，待登记 0 行。",
+          "result": {
+            "summary": "1 行，0 行异常，0 行待登记；按单位 采购/实收/可用：包 10/10/10。",
+            "counts": {
+              "一致": 1
+            },
+            "pending_count": 0,
+            "unit_totals": [
+              {
+                "unit": "包",
+                "lines": 1,
+                "pending": 0,
+                "ordered": 10,
+                "delivered": 10,
+                "actual": 10,
+                "damaged": 0,
+                "usable": 10,
+                "diff": 0
+              }
+            ],
+            "state": "open",
+            "revision": 1,
+            "quick_summary": "1 行，异常 0 行，待登记 0 行。"
+          }
+        },
+        {
+          "step": 2,
+          "tool": "discrepancy_lines",
+          "args": {},
+          "summary": "没有异常行",
+          "result": {
+            "lines": [],
+            "count": 0,
+            "summary": "没有异常行"
+          }
+        },
+        {
+          "step": 3,
+          "tool": "finish",
+          "args": {},
+          "summary": "实际返回 0 行异常，资料已足够",
+          "result": {}
+        }
+      ]
+    }
+  },
+  "assertions": {
+    "same_decision_logic": "after discrepancy_lines: count>0 -> claim_basis; count==0 -> finish",
+    "history_contains_actual_result": true,
+    "seeded_count": 4,
+    "clean_count": 0,
+    "seeded_next_action": "claim_basis",
+    "clean_next_action": "finish"
+  }
+}

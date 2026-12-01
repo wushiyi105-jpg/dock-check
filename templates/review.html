@@ -11,6 +11,7 @@
 
   {% if error %}<div class="alert">{{ error }}</div>{% endif %}
   {% if saved %}<div class="notice ok">索赔草稿已保存；刷新后仍保留，可继续编辑或导出 Markdown。</div>{% endif %}
+  {% if review and review.result.pending_count %}<div class="notice warn"><b>{{ review.result.pending_count }} 行待登记</b>：实收数量未知，未计入短少；请先完成盘点再确认索赔数量。</div>{% endif %}
 
   {% macro citation_table(items) %}
     {% if items %}

@@ -269,7 +269,7 @@ def review_detail(request: Request, review_id: str, saved: int = 0):
 
 
 @app.post("/app/reviews/{review_id}/claim")
-def save_claim(review_id: str, claim_body: str = Form(""), expected_revision: int = Form(...)):
+def save_claim(request: Request, review_id: str, claim_body: str = Form(""), expected_revision: int = Form(...)):
     review = store.get(review_id)
     if review is None or review["kind"] != "receipt-review":
         return PlainTextResponse("AI 复核记录不存在", status_code=404)
@@ -280,7 +280,21 @@ def save_claim(review_id: str, claim_body: str = Form(""), expected_revision: in
     result["claim"]["body"] = body[:6000]
     result["claim"]["edited_at"] = datetime.now(timezone.utc).isoformat()
     result["revision"] = int(result.get("revision", 1)) + 1
-    store.update(review_id, expected_revision, "draft", review["fields"], result)
+    try:
+        store.update(review_id, expected_revision, "draft", review["fields"], result)
+    except RevisionConflict as exc:
+        current = store.get(review_id)
+        if current is None or current["kind"] != "receipt-review":
+            return PlainTextResponse("AI 复核记录不存在", status_code=404)
+        rec = _receipt(str(current["result"].get("receipt_id", "")))
+        if rec is None:
+            return PlainTextResponse("原收货单不存在", status_code=404)
+        # 不覆盖已保存版本；把本次输入挂回当前 revision，用户可直接再次保存。
+        current["result"]["claim"]["body"] = body[:6000]
+        return TEMPLATES.TemplateResponse(request, "review.html", {
+            "rec": rec, "review": current, "ai": settings_store.ai_view(),
+            "error": f"{exc}；你刚才的草稿已保留，可直接再次保存。", "saved": False,
+        }, status_code=409)
     return RedirectResponse(f"/app/reviews/{review_id}?saved=1", status_code=303)
 
 

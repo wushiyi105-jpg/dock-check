@@ -6,7 +6,7 @@
 - `receipt_context`：读取单据摘要、计数和按单位汇总。无参数。
 - `discrepancy_lines`：读取异常行。参数 `statuses` 可选，值是“破损/短少/多送/未订购/未到货/待登记”的数组。
 - `line_context`：读取一行计算明细。参数 `line_no` 是整数。
-- `claim_basis`：按单位汇总索赔计算依据。无参数。
+- `claim_basis`：按单位汇总已盘点行的索赔计算依据；待登记行单独列出且不计入；无参数。
 - `finish`：资料已足够，结束规划。参数为空。
 
 只输出 JSON，不要 Markdown：
