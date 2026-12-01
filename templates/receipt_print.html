@@ -14,14 +14,14 @@
     <div class="print-summary">{{ rec.result.summary }}</div>
     <table class="print-table">
       <thead><tr><th>行</th><th>SKU / 品名</th><th>采购</th><th>送货</th><th>实收</th><th>破损</th><th>可用</th><th>差异</th><th>状态</th></tr></thead>
-      <tbody>{% for line in rec.result.lines %}<tr><td>{{ line.line_no }}</td><td><b>{{ line.sku }}</b> {{ line.name }}</td><td>{{ line.ordered }} {{ line.unit }}</td><td>{{ line.delivered }} {{ line.unit }}</td><td>{{ line.actual if line.actual is not none else '' }} {{ line.unit }}</td><td>{{ line.damaged }}</td><td>{{ line.usable }}</td><td>{{ line.diff }}</td><td>{{ line.status }}</td></tr>{% endfor %}</tbody>
+      <tbody>{% for line in rec.result.lines %}<tr><td>{{ line.line_no }}</td><td><b>{{ line.sku }}</b> {{ line.name }}</td><td>{{ line.ordered }} {{ line.unit }}</td><td>{{ line.delivered }} {{ line.unit }}</td><td>{{ line.actual if line.actual is not none else '' }} {{ line.unit }}</td><td>{{ line.damaged }} {{ line.unit }}</td><td>{{ line.usable }} {{ line.unit }}</td><td>{% if line.diff > 0 %}+{% endif %}{{ line.diff }} {{ line.unit }}</td><td>{{ line.status }}</td></tr>{% endfor %}</tbody>
     </table>
     <footer class="print-sign">
       <div><span>签收人</span><b>{{ rec.result.signature.signer if rec.result.signature else '________________' }}</b></div>
       <div><span>签收时间</span><b>{{ rec.result.signature.signed_at[:19].replace('T',' ') if rec.result.signature else '________________' }}</b></div>
       <div><span>备注</span><b>{{ rec.result.signature.note if rec.result.signature else '________________' }}</b></div>
     </footer>
-    <p class="print-foot">本地生成 · Dock Check v0.1.3 · 差异以本单实收和现场记录为准</p>
+    <p class="print-foot">本地生成 · Dock Check v0.1.4 · 差异以本单实收和现场记录为准</p>
   </section>
 </main>
 {% endblock %}

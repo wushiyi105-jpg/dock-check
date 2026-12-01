@@ -18,6 +18,12 @@
       {% if error %}<div class="alert">{{ error }}</div>{% endif %}
       <div class="section-head"><div><span class="eyebrow">今日待收</span><h2>{{ sample.po_name }}</h2></div><span class="badge warn">{{ sample.line_count }} 行 · {{ sample.delivery_count }} 张送货单</span></div>
       <p class="sample-line">{{ sample.summary }}</p>
+      <div class="unit-chips" aria-label="样例按单位汇总">
+        <span class="eyebrow">按单位</span>
+        {% for u in sample.unit_totals %}
+        <span class="unit-chip"><b>{{ u.unit }}</b> 采购 {{ u.ordered }} · 实收 {{ u.actual }} · 可用 {{ u.usable }}</span>
+        {% endfor %}
+      </div>
       <div class="sample-card">
         <div class="sample-metrics">
           <div><span>采购 SKU</span><b>{{ sample.line_count }}</b></div>

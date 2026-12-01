@@ -1,4 +1,6 @@
 import base64
+import csv
+import io
 import re
 
 import pytest
@@ -34,6 +36,41 @@ def test_seed_session_has_two_deliveries_damage_short_and_extra():
     assert lines["A-500"]["status"] == "未订购"
     assert lines["A-700"]["status"] == "短少"
     assert result["metrics"][1]["value"] == "4"
+
+
+def test_seed_totals_are_grouped_by_unit_not_added_together():
+    result = build_session(SEED_FIELDS)
+    units = {item["unit"]: item for item in result["unit_totals"]}
+    assert [item["unit"] for item in result["unit_totals"]] == ["包", "瓶", "箱", "只", "卷"]
+    assert (units["包"]["ordered"], units["包"]["actual"], units["包"]["usable"]) == (30, 30, 30)
+    assert (units["瓶"]["ordered"], units["瓶"]["actual"], units["瓶"]["usable"]) == (20, 18, 16)
+    assert units["瓶"]["damaged"] == 2
+    assert (units["箱"]["ordered"], units["箱"]["actual"], units["箱"]["usable"]) == (4, 5, 5)
+    assert "按单位 采购/实收/可用" in result["summary"]
+    assert "采购 157" not in result["summary"]
+    lines = {line["sku"]: line for line in result["lines"]}
+    assert lines["A-500"]["unit"] == "箱"
+
+
+def test_csv_has_unit_column_for_every_row():
+    result = build_session(SEED_FIELDS)
+    reader = csv.DictReader(io.StringIO(result["artifact"]["content"]))
+    assert "unit" in (reader.fieldnames or [])
+    rows = {row["sku"]: row for row in reader}
+    assert rows["A-300"]["unit"] == "箱"
+    assert rows["A-200"]["unit"] == "瓶"
+    assert rows["A-500"]["unit"] == "箱"
+
+
+def test_extra_sku_with_two_units_is_rejected():
+    fields = {
+        "po_name": "混合单位额外行",
+        "order": "sku,品名,数量,单位,箱规\nA-100,抽纸,24,包,24",
+        "delivery1": "sku,品名,数量,单位\nX-1,厨房纸,1,箱",
+        "delivery2": "sku,品名,数量,单位\nX-1,厨房纸,2,包",
+    }
+    with pytest.raises(DomainError, match="多个单位"):
+        build_session(fields)
 
 
 def test_count_and_finalize_increment_revision_and_lock():
@@ -128,3 +165,18 @@ def test_bad_import_returns_400_and_legacy_route_still_works():
     bad = client.post("/app/import", data={"po_name": "坏单", "order": "", "delivery1": ""})
     assert bad.status_code == 400
     assert "采购单为空" in bad.text
+
+
+def test_receipt_page_shows_unit_summary_and_csv_units():
+    client = TestClient(app)
+    response = client.post("/app/sample", follow_redirects=False)
+    assert response.status_code == 303
+    detail = client.get(response.headers["location"])
+    assert "按单位汇总" in detail.text
+    assert "不同单位不合并" in detail.text
+    assert "瓶" in detail.text and "箱" in detail.text
+    record_id = response.headers["location"].rsplit("/", 1)[-1]
+    csv_response = client.get(f"/app/records/{record_id}.csv")
+    assert csv_response.status_code == 200
+    assert "unit" in csv_response.text.splitlines()[0]
+    assert "A-500,厨房纸,箱,0,2,2,0,2,2,未订购" in csv_response.text

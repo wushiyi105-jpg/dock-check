@@ -11,7 +11,7 @@ from dock_check.domain.reconcile import DomainError, run
 
 
 def execute(fields: dict[str, Any]) -> dict[str, Any]:
-    """兼容 v0.1.1 的一次性对账；v0.1.3 主流程走 execute_receipt。"""
+    """兼容 v0.1.1 的一次性对账；v0.1.4 主流程走 execute_receipt。"""
     result = run(fields)
     return {
         "id": uuid4().hex[:12],

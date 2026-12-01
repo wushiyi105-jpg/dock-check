@@ -95,7 +95,7 @@ class SqlStore:
                 "id": r.id, "status": r.status, "summary": r.result.get("summary", ""),
                 "created_at": r.created_at.isoformat(), "mode": r.result.get("mode", ""),
                 "state": r.result.get("state", ""), "revision": r.result.get("revision", 1),
-                "anomalies": r.result.get("raw", {}).get("totals", {}).get("diff", 0),
+                "anomalies": r.result.get("raw", {}).get("anomaly_count", 0),
             } for r in rows]
 
 

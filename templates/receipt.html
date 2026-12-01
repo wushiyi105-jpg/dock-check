@@ -17,6 +17,25 @@
   <div class="workspace receipt-workspace">
     <section class="pad">
       <div class="metrics receipt-metrics">{% for m in rec.result.metrics %}<div class="metric {{ m.tone }}"><span>{{ m.label }}</span><b>{{ m.value }}</b></div>{% endfor %}</div>
+
+      <section class="unit-summary" aria-labelledby="unit-summary-title">
+        <div class="section-head"><div><span class="eyebrow">按单位汇总</span><h2 id="unit-summary-title">不同单位不合并</h2></div><span class="fine">采购 / 实收 / 可用，均按基本单位</span></div>
+        <div class="unit-table-wrap">
+          <table class="unit-table">
+            <thead><tr><th>单位</th><th>行数</th><th>待登记</th><th>采购</th><th>送货</th><th>实收</th><th>破损</th><th>可用</th><th>差异</th></tr></thead>
+            <tbody>
+              {% for u in rec.result.unit_totals %}
+              <tr>
+                <td data-label="单位"><b>{{ u.unit }}</b></td><td data-label="行数">{{ u.lines }}</td><td data-label="待登记">{{ u.pending }}</td>
+                <td data-label="采购">{{ u.ordered }}</td><td data-label="送货">{{ u.delivered }}</td><td data-label="实收">{{ u.actual }}</td>
+                <td data-label="破损">{{ u.damaged }}</td><td data-label="可用">{{ u.usable }}</td>
+                <td data-label="差异">{% if u.diff > 0 %}+{% endif %}{{ u.diff }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
       <div class="section-head"><div><span class="eyebrow">收货台</span><h2>采购与实收同行</h2></div><span class="fine">异常行置顶 · revision {{ rec.result.revision }}</span></div>
 
       <div class="receipt-table-wrap">
@@ -29,10 +48,10 @@
               <td class="line-name"><b>{{ line.sku }}</b><span>{{ line.name }}</span>{% if line.counted %}<em class="counted">已登记</em>{% else %}<em class="uncounted">待登记</em>{% endif %}{% if line.photo %}<a class="photo-link" href="/media/{{ rec.id }}/{{ line.photo }}">现场照片</a>{% endif %}
                 <input class="line-note" form="line-form-{{ line.line_no }}" type="text" name="note" value="{{ line.note }}" placeholder="备注（可选）" aria-label="第 {{ line.line_no }} 行备注" {% if rec.result.state == 'signed' %}disabled{% endif %}>
               </td>
-              <td class="line-qty"><span class="mobile-label">采购 / 送货</span><b>采 {{ line.ordered }}</b><small>送 {{ line.delivered }} {{ line.unit }}</small><span class="source-note">箱规 {{ line.pack }}</span></td>
-              <td class="line-actual"><span class="mobile-label">实收</span><input class="num-input" form="line-form-{{ line.line_no }}" type="number" min="0" step="1" name="actual" value="{{ line.actual if line.actual is not none else '' }}" aria-label="第 {{ line.line_no }} 行实收" required {% if rec.result.state == 'signed' %}disabled{% endif %}><small>可用 {{ line.usable }} {{ line.unit }}</small></td>
-              <td class="line-damaged"><span class="mobile-label">破损</span><input class="num-input" form="line-form-{{ line.line_no }}" type="number" min="0" step="1" name="damaged" value="{{ line.damaged }}" aria-label="第 {{ line.line_no }} 行破损" {% if rec.result.state == 'signed' %}disabled{% endif %}></td>
-              <td class="line-status"><span class="status-tag {{ line.status }}">{{ line.status }}</span>{% if line.diff %}<small class="diff">{{ line.diff }} {{ line.unit }}</small>{% endif %}</td>
+              <td class="line-qty"><span class="mobile-label">采购 / 送货</span><b>采 {{ line.ordered }} {{ line.unit }}</b><small>送 {{ line.delivered }} {{ line.unit }}</small><span class="source-note">箱规 {{ line.pack }}</span></td>
+              <td class="line-actual"><span class="mobile-label">实收</span><input class="num-input" form="line-form-{{ line.line_no }}" type="number" min="0" step="1" name="actual" value="{{ line.actual if line.actual is not none else '' }}" aria-label="第 {{ line.line_no }} 行实收（{{ line.unit }}）" required {% if rec.result.state == 'signed' %}disabled{% endif %}><small>可用 {{ line.usable }} {{ line.unit }}</small></td>
+              <td class="line-damaged"><span class="mobile-label">破损</span><input class="num-input" form="line-form-{{ line.line_no }}" type="number" min="0" step="1" name="damaged" value="{{ line.damaged }}" aria-label="第 {{ line.line_no }} 行破损（{{ line.unit }}）" {% if rec.result.state == 'signed' %}disabled{% endif %}><small class="unit-hint">{{ line.unit }}</small></td>
+              <td class="line-status"><span class="status-tag {{ line.status }}">{{ line.status }}</span>{% if line.diff %}<small class="diff">{% if line.diff > 0 %}+{% endif %}{{ line.diff }} {{ line.unit }}</small>{% endif %}</td>
               <td class="row-action">
                 {% if rec.result.state != 'signed' %}
                 <form id="line-form-{{ line.line_no }}" method="post" action="/app/receipts/{{ rec.id }}/count" enctype="multipart/form-data" class="line-form">

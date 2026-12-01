@@ -1,4 +1,4 @@
-"""Dock Check v0.1.3：采购单、两次送货、现场实收和签收差异单。"""
+"""Dock Check v0.1.4：采购单、两次送货、现场实收和签收差异单。"""
 from __future__ import annotations
 
 import csv
@@ -196,13 +196,46 @@ def _status(line: dict[str, Any]) -> str:
     return "一致"
 
 
+def _unit_totals(lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """按单位分组汇总；不同单位绝不加成一个总数。"""
+    buckets: dict[str, dict[str, Any]] = {}
+    for line in lines:
+        unit = str(line["unit"])
+        bucket = buckets.setdefault(unit, {
+            "unit": unit, "lines": 0, "pending": 0, "ordered": 0, "delivered": 0,
+            "actual": 0, "damaged": 0, "usable": 0, "diff": 0, "first_line": int(line["line_no"]),
+        })
+        bucket["lines"] += 1
+        bucket["pending"] += 0 if line["counted"] else 1
+        bucket["ordered"] += int(line["ordered"])
+        bucket["delivered"] += int(line["delivered"])
+        bucket["actual"] += int(line["actual"] or 0)
+        bucket["damaged"] += int(line["damaged"])
+        bucket["usable"] += int(line["usable"])
+        bucket["diff"] += int(line["diff"])
+        bucket["first_line"] = min(bucket["first_line"], int(line["line_no"]))
+    return sorted(buckets.values(), key=lambda item: (item["first_line"], item["unit"]))
+
+
+def _unit_summary(unit_totals: list[dict[str, Any]]) -> str:
+    parts = []
+    for item in unit_totals:
+        part = f"{item['unit']} {item['ordered']}/{item['actual']}/{item['usable']}"
+        if item["damaged"]:
+            part += f"（破损 {item['damaged']}）"
+        if item["pending"]:
+            part += f"（待登记 {item['pending']} 行）"
+        parts.append(part)
+    return "；".join(parts)
+
+
 def _line_rows(lines: list[dict[str, Any]]) -> list[list[Any]]:
-    columns = ["行号", "SKU", "品名", "采购", "送货", "实收", "破损", "可用", "差异", "状态"]
+    columns = ["行号", "SKU", "品名", "单位", "采购", "送货", "实收", "破损", "可用", "差异", "状态"]
     rows = []
     for line in lines:
         actual = "" if line["actual"] is None else line["actual"]
         rows.append([
-            line["line_no"], line["sku"], line["name"], line["ordered"], line["delivered"],
+            line["line_no"], line["sku"], line["name"], line["unit"], line["ordered"], line["delivered"],
             actual, line["damaged"], line["usable"], line["diff"], line["status"],
         ])
     return [columns, rows]  # type: ignore[list-item]
@@ -211,12 +244,13 @@ def _line_rows(lines: list[dict[str, Any]]) -> list[list[Any]]:
 def _csv_artifact(lines: list[dict[str, Any]], po_name: str) -> dict[str, str]:
     out = io.StringIO()
     writer = csv.DictWriter(out, fieldnames=[
-        "line_no", "sku", "name", "ordered", "delivered", "actual", "damaged", "usable", "diff", "status", "note", "photo",
+        "line_no", "sku", "name", "unit", "ordered", "delivered", "actual", "damaged", "usable", "diff",
+        "status", "note", "photo",
     ])
     writer.writeheader()
     for line in lines:
         writer.writerow({
-            "line_no": line["line_no"], "sku": line["sku"], "name": line["name"],
+            "line_no": line["line_no"], "sku": line["sku"], "name": line["name"], "unit": line["unit"],
             "ordered": line["ordered"], "delivered": line["delivered"],
             "actual": "" if line["actual"] is None else line["actual"],
             "damaged": line["damaged"], "usable": line["usable"], "diff": line["diff"],
@@ -238,11 +272,7 @@ def _refresh(result: dict[str, Any]) -> dict[str, Any]:
 
     bad = [line for line in lines if line["status"] != "一致"]
     pending = [line for line in lines if not line["counted"]]
-    total_ordered = sum(line["ordered"] for line in lines)
-    total_actual = sum(line["actual"] or 0 for line in lines)
-    total_damaged = sum(line["damaged"] for line in lines)
-    total_usable = sum(line["usable"] for line in lines)
-    total_diff = total_usable - total_ordered
+    unit_totals = _unit_totals(lines)
     state = result.get("state", "open")
     label = "已签收" if state == "signed" else "待签收"
     result.update({
@@ -251,23 +281,27 @@ def _refresh(result: dict[str, Any]) -> dict[str, Any]:
         "title": f"{result['po_name']} · 到货差异单",
         "summary": (
             f"{len(lines)} 行，{len(bad)} 行异常，{len(pending)} 行待登记；"
-            f"采购 {total_ordered}，实收 {total_actual}，破损 {total_damaged}，可用 {total_usable}。"
+            f"按单位 采购/实收/可用：{_unit_summary(unit_totals)}。"
         ),
         "metrics": [
             {"label": "到货行", "value": str(len(lines)), "tone": "normal"},
             {"label": "异常行", "value": str(len(bad)), "tone": "bad" if bad else "good"},
             {"label": "待登记", "value": str(len(pending)), "tone": "bad" if pending else "good"},
         ],
+        "unit_totals": unit_totals,
         "sections": [
             {"heading": "异常行", "type": "table", "columns": _line_rows(bad)[0], "rows": _line_rows(bad)[1]},
             {"heading": "正常行", "type": "table", "columns": _line_rows([x for x in lines if x["status"] == "一致"])[0],
              "rows": _line_rows([x for x in lines if x["status"] == "一致"])[1]},
         ],
         "artifact": _csv_artifact(lines, result["po_name"]),
-        "raw": {"lines": lines, "totals": {
-            "ordered": total_ordered, "actual": total_actual, "damaged": total_damaged,
-            "usable": total_usable, "diff": total_diff,
-        }, "state_label": label},
+        "raw": {
+            "lines": lines,
+            "unit_totals": unit_totals,
+            "anomaly_count": len(bad),
+            "pending_count": len(pending),
+            "state_label": label,
+        },
     })
     return result
 
@@ -292,12 +326,14 @@ def build_session(fields: dict[str, Any], revision: int = 1) -> dict[str, Any]:
 
     order_map = {line["sku"]: line for line in order}
     delivered: dict[str, int] = {}
+    delivery_units: dict[str, set[str]] = {}
     notes: dict[str, list[str]] = {}
     for delivery in deliveries:
         for row in delivery["rows"]:
             pack = order_map.get(row["sku"], {}).get("pack", Decimal(1))
             value = to_base(row["qty"], row["unit"], pack)
             delivered[row["sku"]] = delivered.get(row["sku"], 0) + _whole(value, f"{delivery['name']} {row['sku']} 数量")
+            delivery_units.setdefault(row["sku"], set()).add(row["unit"])
             if row.get("note"):
                 notes.setdefault(row["sku"], []).append(row["note"])
 
@@ -315,10 +351,14 @@ def build_session(fields: dict[str, Any], revision: int = 1) -> dict[str, Any]:
         })
     for offset, sku in enumerate((sku for sku in delivered if sku not in order_map), start=len(order) + 1):
         actual = actual_map.get(sku)
+        units = delivery_units.get(sku, set())
+        if len(units) > 1:
+            raise DomainError(f"未订购 SKU {sku} 出现多个单位：{', '.join(sorted(units))}，无法按同一单位汇总")
+        unit = next(iter(units), "件")
         lines.append({
             "line_no": offset, "sku": sku, "name": next(
                 row["name"] for delivery in deliveries for row in delivery["rows"] if row["sku"] == sku
-            ), "unit": "件", "pack": 1, "ordered": 0, "delivered": delivered[sku],
+            ), "unit": unit, "pack": 1, "ordered": 0, "delivered": delivered[sku],
             "actual": int(actual) if actual is not None else None,
             "damaged": int(damage_map.get(sku, Decimal(0))), "counted": actual is not None,
             "note": "；".join(notes.get(sku, [])), "photo": "",

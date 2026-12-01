@@ -1,0 +1,101 @@
+{
+  "version": "v0.1.4",
+  "generated_at": "2026-12-01T08:19:06.893777+00:00",
+  "base_url": "http://127.0.0.1:8781",
+  "checks": {
+    "workbench_has_unit_chips": true,
+    "workbench_has_no_flat_total": true,
+    "receipt_has_unit_summary": true,
+    "receipt_unit_rows": 5,
+    "receipt_has_five_units": true,
+    "receipt_summary_has_grouped_units": true,
+    "receipt_no_flat_total": true,
+    "receipt_widths_1280": {
+      "inner": 1280,
+      "doc": 1280,
+      "body": 1280,
+      "unitWrap": 848,
+      "unitTable": 848
+    },
+    "receipt_widths_390": {
+      "inner": 390,
+      "doc": 390,
+      "body": 390,
+      "unitWrap": 312,
+      "unitTable": 312
+    },
+    "mobile_page_not_overflow": true,
+    "mobile_unit_cards_visible": true,
+    "mobile_unit_fields_visible": true,
+    "mobile_unit_label_cells": 45,
+    "csv_status": 200,
+    "csv_header": "line_no,sku,name,unit,ordered,delivered,actual,damaged,usable,diff,status,note,photo",
+    "csv_has_unit_column": true,
+    "csv_all_rows_have_unit": true,
+    "csv_units": {
+      "A-200": "瓶",
+      "A-500": "箱",
+      "A-100": "包",
+      "A-300": "箱",
+      "A-400": "只",
+      "A-600": "包",
+      "A-700": "瓶",
+      "A-800": "卷"
+    },
+    "csv_extra_a500_is_box": true,
+    "csv_sha256": "f7a3be859552f58d0c49f03f5a59d918a0b9e3ea3d44c615a1a5ae0f1f543bc3",
+    "md_status": 200,
+    "md_sha256": "1db6e602c7974ef137126ae9bad13f99dbea12c4fde202186597c617154d536b",
+    "unit_table_text": "包\n2\n0\n30\n30\n30\n0\n30\n0\n瓶\n2\n0\n20\n18\n18\n2\n16\n-4\n箱\n2\n0\n4\n5\n5\n0\n5\n+1\n只\n1\n0\n100\n100\n100\n0\n100\n0\n卷\n1\n0\n3\n3\n3\n0\n3\n0",
+    "record_id": "9b40118cf865",
+    "receipt_url": "http://127.0.0.1:8781/app/receipts/9b40118cf865",
+    "csv_path": "assets/evidence/dock-check-v0.1.4-diff.csv",
+    "md_path": "assets/evidence/dock-check-v0.1.4-diff.md",
+    "signed": true,
+    "signed_signer": true,
+    "print_has_units": true,
+    "print_has_signature": true
+  },
+  "shots": [
+    {
+      "name": "workbench-1280",
+      "file": "assets/shots/dock-check-v0.1.4-workbench-1280.png",
+      "width": 1280,
+      "height": 1337,
+      "bytes": 120461,
+      "sha256": "267506d30efabeaede856ee878689affa7da6978629a45e7bbbec515bf1c1f27"
+    },
+    {
+      "name": "receipt-1280",
+      "file": "assets/shots/dock-check-v0.1.4-receipt-1280.png",
+      "width": 1280,
+      "height": 2322,
+      "bytes": 168372,
+      "sha256": "ad75c0482590bc668523655e7fef554db7d2de52518b3c6a04486ac7ca225096"
+    },
+    {
+      "name": "receipt-390",
+      "file": "assets/shots/dock-check-v0.1.4-receipt-390.png",
+      "width": 390,
+      "height": 5362,
+      "bytes": 191492,
+      "sha256": "2f2e26e5a2cdcc855ae890b161b89b537758a434f870210f37192719e931840c"
+    },
+    {
+      "name": "signed-1280",
+      "file": "assets/shots/dock-check-v0.1.4-signed-1280.png",
+      "width": 1280,
+      "height": 2149,
+      "bytes": 149309,
+      "sha256": "f860c8efa23ee992be40127bf072750c3062567ee3a4203ac5e387978e13794b"
+    },
+    {
+      "name": "print-1280",
+      "file": "assets/shots/dock-check-v0.1.4-print-1280.png",
+      "width": 1280,
+      "height": 1008,
+      "bytes": 66007,
+      "sha256": "1cebf60efb31eb38bc53b06c117a1a8be53fd6e3c722aeb12686db12795657ed"
+    }
+  ]
+}
