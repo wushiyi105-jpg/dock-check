@@ -11,3 +11,4 @@ data/photos/
 dist/
 build/
 screenshots/
+data/.settings.key

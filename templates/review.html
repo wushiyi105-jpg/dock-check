@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}AI 复核 · {{ rec.result.title }}{% endblock %}
+{% block body %}
+<main class="shell review-shell">
+  <section class="hero small review-hero">
+    <a class="backlink" href="/app/receipts/{{ rec.id }}">← 回到收货台</a>
+    <span class="rule">AI 复核 · 原单 revision {{ rec.result.revision }}</span>
+    <h1>{{ rec.result.title }}</h1>
+    <p class="deck">模型只读本单摘要和工具计算结果；判断、解释和草稿都需人工核对，保存草稿不改变原收货单。</p>
+  </section>
+
+  {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+  {% if saved %}<div class="notice ok">索赔草稿已保存；刷新后仍保留，可继续编辑或导出 Markdown。</div>{% endif %}
+
+  {% macro citation_table(items) %}
+    {% if items %}
+    <div class="tablewrap"><table class="review-table citations">
+      <thead><tr><th>依据</th><th>值</th><th>定位</th></tr></thead>
+      <tbody>{% for item in items %}<tr><td data-label="依据">{{ item.label }}</td><td data-label="值">{{ item.value }}</td><td data-label="定位"><code>{{ item.source }}</code></td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+  {% endmacro %}
+
+  {% if not review %}
+  <section class="grid two review-consent">
+    <article class="card">
+      <div class="cardhead"><h2>复核前确认</h2><span class="pill {{ 'ok' if ai.configured else 'warn' }}">{{ '模型已配置' if ai.configured else '模型未配置' }}</span></div>
+      <p>本次会发送：单据摘要、SKU、品名、单位、采购/送货/实收/破损/可用/差异/状态。</p>
+      <p class="muted">默认不发送行备注；照片、签收人、Key、原始表单和联系方式不会发送。模型供应商由你在模型设置里填写。</p>
+      <form method="post" action="/app/receipts/{{ rec.id }}/review">
+        <label class="checkline"><input type="checkbox" name="include_notes" value="1"> 同时发送本单行备注（可能含现场人员写的文字）</label>
+        <label class="checkline"><input type="checkbox" name="confirm_send" value="1" required> 我已核对发送范围，同意让模型读取这些字段</label>
+        <div class="actionline">
+          <button class="btn" type="submit">开始 AI 复核</button>
+          <a class="btn ghost" href="/app/receipts/{{ rec.id }}">继续手工核对</a>
+        </div>
+      </form>
+      <p class="fine">未配置模型时不会用本地规则假装 AI；可以回到收货台手工登记、签收和导出。</p>
+    </article>
+    <article class="card">
+      <div class="cardhead"><h2>这次会做什么</h2></div>
+      <ol class="review-list">
+        <li><b>规划</b>：先读单据摘要，再根据异常行选择查明细或查索赔依据；工具结果会改变下一步。</li>
+        <li><b>判断</b>：给出风险等级、异常类型、判断理由和可定位的来源。</li>
+        <li><b>解释</b>：说明为什么这样判断、哪些资料支持、还缺什么。</li>
+        <li><b>生成</b>：起草一份可编辑、可保存、可导出的供应商差异/索赔说明。</li>
+      </ol>
+      <p class="fine">数量、单位换算、差异和可用数仍由原领域代码计算；模型不改写这些结果。</p>
+    </article>
+  </section>
+  {% else %}
+  <section class="review-summary">
+    <div class="metric {{ 'bad' if review.result.judgment.severity in ['high','medium'] else 'good' }}"><span>风险</span><b>{{ review.result.severity_label }}</b></div>
+    <div class="metric"><span>异常类型</span><b>{{ review.result.judgment.categories|join('、') or '无' }}</b></div>
+    <div class="metric"><span>工具步骤</span><b>{{ review.result.tool_trace|length }}</b></div>
+    <div class="metric"><span>停止原因</span><b>{{ review.result.stop_reason }}</b></div>
+  </section>
+
+  <section class="grid two">
+    <article class="card">
+      <div class="cardhead"><h2>判断</h2><span class="pill {{ 'bad' if review.result.judgment.severity in ['high','medium'] else 'ok' }}">{{ review.result.severity_label }}</span></div>
+      <p>{{ review.result.judgment.rationale }}</p>
+      {% if review.result.judgment.uncertainties %}<div class="notice warn"><b>待核实</b><ul>{% for item in review.result.judgment.uncertainties %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endif %}
+      {{ citation_table(review.result.judgment.citations) }}
+    </article>
+    <article class="card">
+      <div class="cardhead"><h2>解释</h2><span class="pill">可定位来源</span></div>
+      <p>{{ review.result.explanation.summary }}</p>
+      {% if review.result.explanation.points %}<ul class="review-list">{% for item in review.result.explanation.points %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+      {% if review.result.explanation.uncertainty %}<p class="fine">待核实：{{ review.result.explanation.uncertainty }}</p>{% endif %}
+      {{ citation_table(review.result.explanation.citations) }}
+    </article>
+  </section>
+
+  <section class="card">
+    <div class="cardhead"><h2>工具轨迹</h2><span class="fine">模型每步读取真实返回值后再决定下一步</span></div>
+    <div class="tablewrap"><table class="review-table trace">
+      <thead><tr><th>步</th><th>工具</th><th>返回摘要</th><th>参数 / 错误</th></tr></thead>
+      <tbody>
+      {% for step in review.result.tool_trace %}
+        <tr class="{{ 'badrow' if step.error else '' }}">
+          <td data-label="步">{{ step.step }}</td><td data-label="工具"><code>{{ step.tool }}</code></td><td data-label="返回摘要">{{ step.summary }}</td>
+          <td data-label="参数 / 错误">{% if step.error %}<span class="pill bad">失败</span> {{ step.error }}{% else %}<details><summary>查看参数与原始返回</summary><pre>{{ step.args|tojson(indent=2) }}{% if step.result %}{{ step.result|tojson(indent=2) }}{% endif %}</pre></details>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="grid two">
+    <article class="card">
+      <div class="cardhead"><h2>索赔 / 差异说明草稿</h2><span class="pill warn">需人工核对</span></div>
+      <p class="muted">草稿可编辑后保存；保存和导出都不改变原收货单，也不自动外发。</p>
+      <form method="post" action="/app/reviews/{{ review.id }}/claim">
+        <input type="hidden" name="expected_revision" value="{{ review.result.revision }}">
+        <label>标题<input type="text" value="{{ review.result.claim.title }}" readonly></label>
+        <label>正文<textarea name="claim_body" rows="14">{{ review.result.claim.body }}</textarea></label>
+        <div class="actionline">
+          <button class="btn" type="submit">保存草稿</button>
+          <a class="btn ghost" href="/app/reviews/{{ review.id }}.md">导出 Markdown</a>
+        </div>
+      </form>
+      {% if review.result.claim.edited_at %}<p class="fine">最后编辑：{{ review.result.claim.edited_at[:19].replace('T',' ') }}</p>{% endif %}
+      {{ citation_table(review.result.claim.citations) }}
+    </article>
+    <article class="card">
+      <div class="cardhead"><h2>本次发送范围</h2><span class="pill">{{ review.result.model_label or '模型' }}</span></div>
+      <p>{{ review.result.sent_scope.fields }}</p>
+      <p class="fine">未发送：{{ review.result.sent_scope.excluded }}。</p>
+      <div class="side-note"><b>失败后怎么继续</b><span>模型超时、返回不合法或工具失败时，原单和输入都保留；可回到收货台手工登记，或重新发起复核。</span></div>
+      <div class="actionline">
+        <a class="btn ghost" href="/app/receipts/{{ rec.id }}">回到收货台</a>
+        <a class="btn ghost" href="/app/receipts/{{ rec.id }}/review?new=1">重新复核</a>
+      </div>
+    </article>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}

@@ -17,6 +17,26 @@ class ModelClient(Protocol):
     def propose_fields(self, text: str) -> dict[str, Any]:
         """从自由文本提取字段，返回 {"fields": {...}, "missing": [...], "notes": [...]}。"""
 
+    def judge_receipt(self, context: dict[str, Any], history: list[dict[str, Any]]) -> dict[str, Any]:
+        """结合工具轨迹判断差异风险，返回 severity/categories/rationale/citations。"""
+
+    def explain_receipt(
+        self, context: dict[str, Any], history: list[dict[str, Any]], judgment: dict[str, Any]
+    ) -> dict[str, Any]:
+        """解释判断依据和不确定性。"""
+
+    def generate_claim(
+        self,
+        context: dict[str, Any],
+        history: list[dict[str, Any]],
+        judgment: dict[str, Any],
+        explanation: dict[str, Any],
+    ) -> dict[str, Any]:
+        """生成可编辑、可保存的供应商索赔/差异说明草稿。"""
+
+    def plan_receipt(self, context: dict[str, Any], history: list[dict[str, Any]]) -> dict[str, Any]:
+        """读取历史工具结果后选择下一动作；返回 action/args/reason。"""
+
     def test_connection(self) -> None:
         """发一次最小请求；失败抛 ModelError。"""
 

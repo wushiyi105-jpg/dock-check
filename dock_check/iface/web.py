@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import io
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -15,6 +16,7 @@ from fastapi.templating import Jinja2Templates
 from dock_check.adapters.db import RevisionConflict, init_db, store
 from dock_check.adapters.model_api import OpenAICompatibleClient
 from dock_check.app.assistant import generate_draft
+from dock_check.app.review import ReviewError, run_review
 from dock_check.app.service import execute, execute_receipt
 from dock_check.domain.receipts import SEED_FIELDS, apply_count, build_session, finalize
 from dock_check.domain.receipts import DomainError as ReceiptError
@@ -95,9 +97,16 @@ def _receipt(record_id: str) -> dict[str, Any] | None:
     return rec
 
 
+def _latest_review(receipt_id: str) -> dict[str, Any] | None:
+    for item in store.list("receipt-review", 100):
+        if item.get("receipt_id") == receipt_id:
+            return store.get(item["id"])
+    return None
+
+
 def _render_receipt(request: Request, rec: dict[str, Any], error: str = "", status_code: int = 200):
     return TEMPLATES.TemplateResponse(
-        request, "receipt.html", {"rec": rec, "error": error, "photo_root": PHOTO_ROOT},
+        request, "receipt.html", {"rec": rec, "error": error, "photo_root": PHOTO_ROOT, "review": _latest_review(rec["id"])},
         status_code=status_code,
     )
 
@@ -194,6 +203,85 @@ def receipt_detail(request: Request, record_id: str):
     if rec is None:
         return PlainTextResponse("收货单不存在", status_code=404)
     return _render_receipt(request, rec)
+
+
+@app.get("/app/receipts/{record_id}/review", response_class=HTMLResponse)
+def review_page(request: Request, record_id: str):
+    rec = _receipt(record_id)
+    if rec is None:
+        return PlainTextResponse("收货单不存在", status_code=404)
+    existing = None if request.query_params.get("new") == "1" else _latest_review(record_id)
+    return TEMPLATES.TemplateResponse(request, "review.html", {
+        "rec": rec, "review": existing, "ai": settings_store.ai_view(), "error": "", "saved": False,
+    })
+
+
+@app.post("/app/receipts/{record_id}/review")
+def review_run(request: Request, record_id: str, confirm_send: str = Form(""), include_notes: str = Form("")):
+    rec = _receipt(record_id)
+    if rec is None:
+        return PlainTextResponse("收货单不存在", status_code=404)
+    ai = settings_store.ai_view()
+    if confirm_send != "1":
+        return TEMPLATES.TemplateResponse(request, "review.html", {
+            "rec": rec, "review": None, "ai": ai, "error": "请先勾选确认发送范围，再让模型复核。", "saved": False,
+        }, status_code=400)
+    config = settings_store.ai_config()
+    if config is None:
+        return TEMPLATES.TemplateResponse(request, "review.html", {
+            "rec": rec, "review": None, "ai": ai, "error": "尚未保存完整的 Base URL、模型名和 Key；请先到模型设置，或继续手工核对。", "saved": False,
+        })
+    try:
+        review = run_review(
+            rec["result"], build_model_client(config), record_id, config["model"],
+            include_notes=include_notes == "1",
+        )
+    except (ModelError, ReviewError) as exc:
+        message = exc.message if isinstance(exc, ModelError) else str(exc)
+        return TEMPLATES.TemplateResponse(request, "review.html", {
+            "rec": rec, "review": None, "ai": ai, "error": message, "saved": False,
+        })
+    review_id = uuid4().hex[:12]
+    store.save("receipt-review", "draft", rec["fields"], review, review_id)
+    return RedirectResponse(f"/app/reviews/{review_id}", status_code=303)
+
+
+@app.get("/app/reviews/{review_id}.md", response_class=PlainTextResponse)
+def review_markdown(review_id: str):
+    review = store.get(review_id)
+    if review is None or review["kind"] != "receipt-review":
+        return PlainTextResponse("AI 复核记录不存在", status_code=404)
+    return PlainTextResponse(_review_markdown(review), media_type="text/markdown; charset=utf-8",
+                             headers={"Content-Disposition": f'attachment; filename="{review_id}.md"'})
+
+
+@app.get("/app/reviews/{review_id}", response_class=HTMLResponse)
+def review_detail(request: Request, review_id: str, saved: int = 0):
+    review = store.get(review_id)
+    if review is None or review["kind"] != "receipt-review":
+        return PlainTextResponse("AI 复核记录不存在", status_code=404)
+    rec = _receipt(str(review["result"].get("receipt_id", "")))
+    if rec is None:
+        return PlainTextResponse("原收货单不存在", status_code=404)
+    return TEMPLATES.TemplateResponse(request, "review.html", {
+        "rec": rec, "review": review, "ai": settings_store.ai_view(), "error": "", "saved": bool(saved),
+    })
+
+
+@app.post("/app/reviews/{review_id}/claim")
+def save_claim(review_id: str, claim_body: str = Form(""), expected_revision: int = Form(...)):
+    review = store.get(review_id)
+    if review is None or review["kind"] != "receipt-review":
+        return PlainTextResponse("AI 复核记录不存在", status_code=404)
+    body = claim_body.strip()
+    if not body:
+        return PlainTextResponse("索赔草稿不能为空", status_code=400)
+    result = review["result"]
+    result["claim"]["body"] = body[:6000]
+    result["claim"]["edited_at"] = datetime.now(timezone.utc).isoformat()
+    result["revision"] = int(result.get("revision", 1)) + 1
+    store.update(review_id, expected_revision, "draft", review["fields"], result)
+    return RedirectResponse(f"/app/reviews/{review_id}?saved=1", status_code=303)
 
 
 @app.post("/app/receipts/{record_id}/count")
@@ -309,6 +397,41 @@ def _markdown(rec: dict[str, Any]) -> str:
                 lines.append(f"- {item}")
         else:
             lines.append(section.get("text", ""))
+    return "\n".join(lines) + "\n"
+
+
+def _review_markdown(review: dict[str, Any]) -> str:
+    result = review["result"]
+    judgment = result["judgment"]
+    lines = [
+        f"# {result['receipt_title']} · AI 复核", "",
+        f"- 风险：{result.get('severity_label', judgment['severity'])}",
+        f"- 类型：{'、'.join(judgment['categories']) or '无'}",
+        f"- 模型：{result.get('model_label') or '未标注'}",
+        f"- 停止原因：{result.get('stop_reason', '')}", "",
+        "## 判断", "", judgment["rationale"], "",
+    ]
+    if judgment.get("citations"):
+        lines += ["### 依据", ""]
+        for item in judgment["citations"]:
+            lines.append(f"- {item['label']}：{item['value']}（`{item['source']}`）")
+        lines.append("")
+    lines += ["## 解释", "", result["explanation"]["summary"], ""]
+    for point in result["explanation"].get("points", []):
+        lines.append(f"- {point}")
+    if result["explanation"].get("uncertainty"):
+        lines += ["", f"待核实：{result['explanation']['uncertainty']}"]
+    lines += ["", "## 工具轨迹", ""]
+    for step in result.get("tool_trace", []):
+        state = f"失败：{step.get('error')}" if step.get("error") else step.get("summary", "")
+        lines.append(f"{step['step']}. `{step['tool']}` — {state}")
+    lines += ["", "## 索赔草稿", "", f"### {result['claim']['title']}", "", result["claim"]["body"], ""]
+    if result["claim"].get("citations"):
+        lines += ["### 草稿依据", ""]
+        for item in result["claim"]["citations"]:
+            lines.append(f"- {item['label']}：{item['value']}（`{item['source']}`）")
+        lines.append("")
+    lines += ["---", "", "草稿由模型生成，需人工核对；保存与导出不改变原收货单。"]
     return "\n".join(lines) + "\n"
 
 

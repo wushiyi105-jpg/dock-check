@@ -90,7 +90,9 @@
 
     <aside class="side receipt-actions">
       <span class="eyebrow">单据动作</span>
-      <a class="btn" href="/app/records/{{ rec.id }}.csv">导出差异 CSV</a>
+      <a class="btn" href="/app/receipts/{{ rec.id }}/review">AI 复核差异</a>
+      {% if review %}<a class="btn ghost" href="/app/reviews/{{ review.id }}">打开最近复核</a>{% endif %}
+      <a class="btn ghost" href="/app/records/{{ rec.id }}.csv">导出差异 CSV</a>
       <a class="btn ghost" href="/app/records/{{ rec.id }}.md">导出 Markdown</a>
       <a class="btn ghost" href="/app/receipts/{{ rec.id }}/print" target="_blank" rel="noopener">打印差异单</a>
       <a class="btn ghost" href="/app">今日收货</a>

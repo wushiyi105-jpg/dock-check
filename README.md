@@ -71,6 +71,8 @@ CLI 的 `demo` 与 Web 的收货台调用同一套 `dock_check.domain.receipts`�
 | 现场照片 | `/media/{record_id}/{filename}` | 只允许本记录引用的 JPG/PNG，5 MB 内 |
 | 旧入口 | `/app/run` | v0.1.1 单次对账兼容，旧记录仍可打开 |
 | AI 助手 | `/app/assistant` | 把粘贴文本拆成字段草稿，不代替现场实收 |
+| AI 复核 | `/app/receipts/{id}/review` | 判断风险、解释依据、生成可编辑索赔草稿、查看工具轨迹 |
+| 复核记录 | `/app/reviews/{id}`、`.md` | 回访、编辑保存和导出复核产物 |
 | 本机设置 | `/app/settings` | 显示名、默认单位；保存后回到 `?saved=1` |
 | 模型设置 | `/app/settings/ai` | OpenAI 兼容 Base URL、模型名、Key 掩码与连接测试 |
 | 帮助 | `/help` | 数据位置、失败处理、导出说明 |
@@ -87,13 +89,15 @@ CLI 的 `demo` 与 Web 的收货台调用同一套 `dock_check.domain.receipts`�
 
 助手通过 OpenAI 兼容的 `/chat/completions` 提取字段候选，每条标「待确认」；保存仍走收货台校验。未配置、鉴权失败、限流、超时或 JSON 不合法时保留原文，用户可手填继续；不再用本地规则假装 AI。模型设置页 `/app/settings/ai` 支持保存、替换、删除 Key 和主动测试连接；Key 以 Fernet 密文本机保存，页面只显示末四位。真实模型连接待用户用自己的 Key 验证，CI 不调用第三方模型。
 
+v0.1.6 新增一张单的 AI 复核：模型读取单据摘要和工具计算结果，先判断风险，再解释依据，最后生成可编辑的供应商差异/索赔草稿。规划只允许 `receipt_context`、`discrepancy_lines`、`line_context`、`claim_basis` 四个业务工具和 `finish`；每一步都把真实返回放回历史，再决定下一步。引用必须定位到 `line:`、`unit:`、`tool:` 或 `summary`，解析不到就不当事实。发送前必须勾选发送范围，默认不发照片、签收人、Key 和原始表单。完整方案见 `docs/AI_CAPABILITIES.md`。
+
 ## 工程
 
 - Python ≥3.10，FastAPI + Jinja + SQLite + SQLAlchemy + Alembic + Pydantic + Typer。
 - 分层：`domain/receipts.py` 纯规则；`app/service.py` 用例；`ports/store.py` 契约；`adapters/db.py` SQLite；`iface/` Web 与 CLI。
 - `Decimal` 计算，输出转整数基本单位；业务时间存 UTC。
-- 测试：`uv run pytest`；当前 22 条，覆盖种子、两次送货、破损 / 短少 / 未订购、单位分组、设置保存、照片、409、签收和坏导入。
-- 类型检查：`uv run mypy dock_check`；18 个源文件 0 问题，CI 的 `Mypy` step 与本地同命令。
+- 测试：`uv run pytest`；当前 28 条，覆盖种子、两次送货、破损 / 短少 / 未订购、单位分组、设置保存、照片、409、签收、坏导入，以及 AI 复核的发送确认、工具轨迹、来源解析、草稿保存和工具失败分支。
+- 类型检查：`uv run mypy dock_check`；19 个源文件 0 问题，CI 的 `Mypy` step 与本地同命令。
 - 迁移：`uv run alembic upgrade head`。
 
 ## 已知边界
@@ -119,6 +123,10 @@ CLI 的 `demo` 与 Web 的收货台调用同一套 `dock_check.domain.receipts`�
 
 ![桌面设置保存](assets/shots/dock-check-v0.1.5-settings-saved-1280.png)
 
+![AI 复核桌面 1280](assets/shots/dock-check-v0.1.6-review-1280.png)
+
+![AI 复核手机 390](assets/shots/dock-check-v0.1.6-review-390.png)
+
 ![手机设置刷新](assets/shots/dock-check-v0.1.5-settings-refreshed-390.png)
 
 - 桌面 1280、手机 390 均已跑样例主流程；单位汇总桌面为表格、手机为卡片，页面级 `scrollWidth` 等于视口。
@@ -131,4 +139,4 @@ MIT。
 
 ## 作者
 
-Mario Baber · 邮箱 MarioBaber@outlook.com
+罗之之 · GitHub [@wushiyi105-jpg](https://github.com/wushiyi105-jpg) · 15071889700

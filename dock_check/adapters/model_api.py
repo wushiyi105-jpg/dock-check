@@ -27,6 +27,12 @@ class OpenAICompatibleClient:
         except OSError as exc:
             raise ModelError("prompt_missing", "字段提示词文件缺失：prompts/dock-check_extract.md") from exc
 
+    def _named_prompt(self, name: str) -> str:
+        try:
+            return (ROOT / "prompts" / name).read_text(encoding="utf-8")
+        except OSError as exc:
+            raise ModelError("prompt_missing", f"提示词文件缺失：prompts/{name}") from exc
+
     def _request(self, messages: list[dict[str, str]]) -> dict[str, Any]:
         try:
             response = httpx.post(
@@ -51,6 +57,27 @@ class OpenAICompatibleClient:
             raise ModelError("protocol", "模型返回不是 OpenAI 兼容格式") from exc
         return {"content": content}
 
+    def _json(self, prompt_name: str, payload: dict[str, Any], fallback: str) -> dict[str, Any]:
+        result = self._request([
+            {"role": "system", "content": self._named_prompt(prompt_name)},
+            {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
+        ])
+        content = result["content"]
+        if not isinstance(content, str) or not content.strip():
+            raise ModelError("empty", "模型没有返回内容")
+        cleaned = content.strip()
+        if cleaned.startswith("```"):
+            cleaned = cleaned.strip("`")
+            if cleaned.startswith("json"):
+                cleaned = cleaned[4:]
+        try:
+            parsed = json.loads(cleaned)
+        except json.JSONDecodeError as exc:
+            raise ModelError("json", f"模型返回不是合法 JSON；{fallback}") from exc
+        if not isinstance(parsed, dict):
+            raise ModelError("schema", "模型返回不是 JSON 对象")
+        return parsed
+
     def propose_fields(self, text: str) -> dict[str, Any]:
         result = self._request([
             {"role": "system", "content": self._prompt()},
@@ -71,6 +98,42 @@ class OpenAICompatibleClient:
         if not isinstance(parsed, dict) or not isinstance(parsed.get("fields", {}), dict):
             raise ModelError("schema", "模型返回缺少 fields 对象")
         return parsed
+
+    def plan_receipt(self, context: dict[str, Any], history: list[dict[str, Any]]) -> dict[str, Any]:
+        return self._json(
+            "dock-check_plan.md",
+            {"context": context, "history": history},
+            "请重试或改为手动处理",
+        )
+
+    def judge_receipt(self, context: dict[str, Any], history: list[dict[str, Any]]) -> dict[str, Any]:
+        return self._json(
+            "dock-check_judge.md",
+            {"context": context, "history": history},
+            "请重试或手动核对差异",
+        )
+
+    def explain_receipt(
+        self, context: dict[str, Any], history: list[dict[str, Any]], judgment: dict[str, Any]
+    ) -> dict[str, Any]:
+        return self._json(
+            "dock-check_explain.md",
+            {"context": context, "history": history, "judgment": judgment},
+            "请重试或查看上方原始计算",
+        )
+
+    def generate_claim(
+        self,
+        context: dict[str, Any],
+        history: list[dict[str, Any]],
+        judgment: dict[str, Any],
+        explanation: dict[str, Any],
+    ) -> dict[str, Any]:
+        return self._json(
+            "dock-check_generate.md",
+            {"context": context, "history": history, "judgment": judgment, "explanation": explanation},
+            "请重试或手动填写索赔说明",
+        )
 
     def test_connection(self) -> None:
         self._request([{"role": "user", "content": "只回复 ok"}])
