@@ -42,6 +42,7 @@ textarea,input,select{width:100%;background:color-mix(in srgb,var(--surface) 92%
 textarea{resize:vertical;min-height:96px;font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;line-height:1.55}
 textarea:focus,input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
 .alert,.draftbar{padding:10px 12px;margin-bottom:16px;font-size:13px;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.alert.ok{border-color:var(--accent2);background:color-mix(in srgb,var(--accent2) 10%,transparent)}
 .draftbar a{color:var(--accent);margin-left:8px}
 .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:18px 0}
 .metric{padding:12px 14px;border-right:1px solid var(--line)}

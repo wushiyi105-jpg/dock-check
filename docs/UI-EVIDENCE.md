@@ -60,3 +60,35 @@
 
 - 仍是本地单机、种子数据和 Playwright/Edge 模拟；真实用户 0、真实模型 0。
 - v0.1.3 的 12 张截图保留为历史基线，不冒充 v0.1.4 同提交截图。
+
+## v0.1.5 设置与类型补件
+
+以下 9 张为 v0.1.5 同提交截图，由 `scripts/capture_settings_v015.py` 在 `127.0.0.1:8782` 实跑生成；服务使用临时 SQLite 库，设置文件为仓库本机 `data/settings.json`，截图后未提交该文件。
+
+| 文件 | 视口 | 页面 |
+| --- | --- | --- |
+| `assets/shots/dock-check-v0.1.5-settings-saved-1280.png` | 1280×900 | 本机设置保存成功；`?saved=1`、绿色提示、显示名「仓管 罗之之」、单位「箱」 |
+| `assets/shots/dock-check-v0.1.5-settings-refreshed-1280.png` | 1280×900 | 去掉查询串后重开；提示消失，显示名与单位保留 |
+| `assets/shots/dock-check-v0.1.5-settings-saved-390.png` | 390×844 | 手机设置保存成功；显示名「夜班收货 罗之之」、单位「箱」 |
+| `assets/shots/dock-check-v0.1.5-settings-refreshed-390.png` | 390×844 | 手机去掉查询串后重开；提示消失，值保留 |
+| `assets/shots/dock-check-v0.1.5-workbench-1280.png` | 1280×900 | 今日收货；5 个单位 chips，无跨单位总数 |
+| `assets/shots/dock-check-v0.1.5-receipt-1280.png` | 1280×900 | 收货台；5 行单位表 + 8 行明细 |
+| `assets/shots/dock-check-v0.1.5-signed-1280.png` | 1280×900 | 签收后；单位表仍在、行锁定、签收人可见 |
+| `assets/shots/dock-check-v0.1.5-print-1280.png` | 1280×900 | 打印差异单；各数量带单位，页脚 v0.1.5 |
+| `assets/shots/dock-check-v0.1.5-receipt-390.png` | 390×844 | 手机收货台；5 张单位卡片、45 个 `data-label` 单元格 |
+
+### 已核对
+
+- 桌面保存 POST 返回 **303** 到 `/app/settings?saved=1`；页面出现 `role=status` 的「设置已保存；刷新后仍会保留」，显示名「仓管 罗之之」、单位「箱」。
+- 桌面去掉查询串重开：提示消失，显示名和单位仍保留；`inner=doc=body=1280`。
+- 手机保存 POST 返回 **303** 到 `/app/settings?saved=1`；页面出现同一提示，显示名「夜班收货 罗之之」、单位「箱」。
+- 手机去掉查询串重开：提示消失，值保留；`inner=doc=body=390`，无页面级横向溢出。
+- 样例流程：5 个单位分组（包 30/30/30、瓶 20/18/16、箱 4/5/5、只 100/100/100、卷 3/3/3）；CSV 200、8 行、每行有 `unit`，SHA-256 `f7a3be859552f58d0c49f03f5a59d918a0b9e3ea3d44c615a1a5ae0f1f543bc3`；Markdown SHA-256 `1db6e602c7974ef137126ae9bad13f99dbea12c4fde202186597c617154d536b`。
+- 签收页存在 `.signed-block`，签收人「收货员 罗之之」；打印页含 `2 箱`、`2 瓶` 和签收人。
+- 证据索引：`assets/evidence/dock-check-v0.1.5-ui.json`；差异单：`assets/evidence/dock-check-v0.1.5-diff.csv` / `.md`。
+
+### 边界
+
+- 仍是本地单机、种子数据和 Playwright/Edge 模拟；真实用户 0、真实模型 0。
+- 设置截图只验证显示名和默认单位的保存/刷新，没有保存真实模型 Key，也不调用第三方模型。
+- v0.1.4 的 5 张单位截图与 v0.1.3 的 12 张基线截图保留为历史证据，不冒充 v0.1.5 同提交截图。

@@ -21,7 +21,7 @@
       <div><span>签收时间</span><b>{{ rec.result.signature.signed_at[:19].replace('T',' ') if rec.result.signature else '________________' }}</b></div>
       <div><span>备注</span><b>{{ rec.result.signature.note if rec.result.signature else '________________' }}</b></div>
     </footer>
-    <p class="print-foot">本地生成 · Dock Check v0.1.4 · 差异以本单实收和现场记录为准</p>
+    <p class="print-foot">本地生成 · Dock Check v0.1.5 · 差异以本单实收和现场记录为准</p>
   </section>
 </main>
 {% endblock %}

@@ -1,0 +1,188 @@
+{
+  "version": "v0.1.5",
+  "generated_at": "2026-12-01T09:18:42.723458+00:00",
+  "base_url": "http://127.0.0.1:8782",
+  "record_id": "87da5e5f04cc",
+  "receipt_url": "http://127.0.0.1:8782/app/receipts/87da5e5f04cc",
+  "checks": {
+    "desktop_settings_initial": {
+      "display_name": "本机用户",
+      "unit": "件"
+    },
+    "desktop_settings_has_heading": true,
+    "desktop_settings_has_no_saved_banner": true,
+    "desktop_save": {
+      "post_responses": [
+        {
+          "status": 303,
+          "url": "http://127.0.0.1:8782/app/settings"
+        }
+      ],
+      "url": "http://127.0.0.1:8782/app/settings?saved=1",
+      "has_saved_banner": true,
+      "banner_role": 1,
+      "values": {
+        "display_name": "仓管 罗之之",
+        "unit": "箱"
+      },
+      "widths": {
+        "inner": 1280,
+        "doc": 1280,
+        "body": 1280
+      }
+    },
+    "desktop_refresh": {
+      "has_saved_banner": false,
+      "values": {
+        "display_name": "仓管 罗之之",
+        "unit": "箱"
+      },
+      "widths": {
+        "inner": 1280,
+        "doc": 1280,
+        "body": 1280
+      }
+    },
+    "mobile_settings_initial": {
+      "display_name": "仓管 罗之之",
+      "unit": "箱"
+    },
+    "mobile_save": {
+      "post_responses": [
+        {
+          "status": 303,
+          "url": "http://127.0.0.1:8782/app/settings"
+        }
+      ],
+      "url": "http://127.0.0.1:8782/app/settings?saved=1",
+      "has_saved_banner": true,
+      "banner_role": 1,
+      "values": {
+        "display_name": "夜班收货 罗之之",
+        "unit": "箱"
+      },
+      "widths": {
+        "inner": 390,
+        "doc": 390,
+        "body": 390
+      }
+    },
+    "mobile_refresh": {
+      "has_saved_banner": false,
+      "values": {
+        "display_name": "夜班收货 罗之之",
+        "unit": "箱"
+      },
+      "widths": {
+        "inner": 390,
+        "doc": 390,
+        "body": 390
+      }
+    },
+    "workbench_has_unit_chips": true,
+    "workbench_has_no_flat_total": true,
+    "receipt_has_unit_summary": true,
+    "receipt_unit_rows": 5,
+    "receipt_has_five_units": true,
+    "receipt_summary_has_grouped_units": true,
+    "receipt_widths_1280": {
+      "inner": 1280,
+      "doc": 1280,
+      "body": 1280
+    },
+    "receipt_widths_390": {
+      "inner": 390,
+      "doc": 390,
+      "body": 390
+    },
+    "mobile_page_not_overflow": true,
+    "mobile_unit_cards_visible": true,
+    "mobile_unit_fields_visible": true,
+    "mobile_unit_label_cells": 45,
+    "csv_status": 200,
+    "csv_header": "line_no,sku,name,unit,ordered,delivered,actual,damaged,usable,diff,status,note,photo",
+    "csv_has_unit_column": true,
+    "csv_row_count": 8,
+    "csv_sha256": "f7a3be859552f58d0c49f03f5a59d918a0b9e3ea3d44c615a1a5ae0f1f543bc3",
+    "md_status": 200,
+    "md_sha256": "1db6e602c7974ef137126ae9bad13f99dbea12c4fde202186597c617154d536b",
+    "signed": true,
+    "signed_signer": true,
+    "print_has_units": true,
+    "print_has_signature": true
+  },
+  "shots": [
+    {
+      "name": "settings-saved-1280",
+      "file": "assets/shots/dock-check-v0.1.5-settings-saved-1280.png",
+      "width": 1280,
+      "height": 900,
+      "bytes": 44082,
+      "sha256": "9136431011d2865301e7114040eab2204f85d9aa2963c494c65e6db471139bdf"
+    },
+    {
+      "name": "settings-refreshed-1280",
+      "file": "assets/shots/dock-check-v0.1.5-settings-refreshed-1280.png",
+      "width": 1280,
+      "height": 900,
+      "bytes": 41967,
+      "sha256": "eeebd9edd888857ba499b0179e95e429a4f1a2536eafadc537c65cadc0bac918"
+    },
+    {
+      "name": "settings-saved-390",
+      "file": "assets/shots/dock-check-v0.1.5-settings-saved-390.png",
+      "width": 390,
+      "height": 949,
+      "bytes": 39859,
+      "sha256": "1c6bf2f85502d7c05c034f03e1aa15cec571219fce2a6547ccefbf0c782164a3"
+    },
+    {
+      "name": "settings-refreshed-390",
+      "file": "assets/shots/dock-check-v0.1.5-settings-refreshed-390.png",
+      "width": 390,
+      "height": 890,
+      "bytes": 37678,
+      "sha256": "1f310c25d4a2ffb4604a146effb470c4befe3c940c6d35c5ce32576f3c642112"
+    },
+    {
+      "name": "workbench-1280",
+      "file": "assets/shots/dock-check-v0.1.5-workbench-1280.png",
+      "width": 1280,
+      "height": 1028,
+      "bytes": 83102,
+      "sha256": "b4a134541d43589d76fab1b4a09a1264db6e7ae5ab26f3f1b9c66cbb77e791aa"
+    },
+    {
+      "name": "receipt-1280",
+      "file": "assets/shots/dock-check-v0.1.5-receipt-1280.png",
+      "width": 1280,
+      "height": 2322,
+      "bytes": 168741,
+      "sha256": "cc892148506b34ee3cd7faf880122f562d9ebe7e58d051ad667ec2af76e6585a"
+    },
+    {
+      "name": "receipt-390",
+      "file": "assets/shots/dock-check-v0.1.5-receipt-390.png",
+      "width": 390,
+      "height": 5362,
+      "bytes": 191764,
+      "sha256": "ad66a305ec4e155ed82559f9a7b67cf69edb7f24c223bf731e0fcbb9129a0e81"
+    },
+    {
+      "name": "signed-1280",
+      "file": "assets/shots/dock-check-v0.1.5-signed-1280.png",
+      "width": 1280,
+      "height": 2149,
+      "bytes": 149677,
+      "sha256": "44c2921d2e2aaadcb268bd718ff115a4ced06fa1cb5c3279e552cec8a33f49e5"
+    },
+    {
+      "name": "print-1280",
+      "file": "assets/shots/dock-check-v0.1.5-print-1280.png",
+      "width": 1280,
+      "height": 1008,
+      "bytes": 66446,
+      "sha256": "c102352282a7196048a4550bb5bec18db8e5b42dc3025a80d0787213eb53816f"
+    }
+  ]
+}

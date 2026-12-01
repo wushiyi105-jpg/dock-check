@@ -47,6 +47,37 @@ def test_settings_save_encrypts_key_without_calling_model(tmp_path, monkeypatch)
     assert "••••1234" in client.get("/app/settings/ai").text
 
 
+def test_profile_settings_save_and_refresh(tmp_path, monkeypatch):
+    store = _store(tmp_path)
+    monkeypatch.setattr(web, "settings_store", store)
+    client = TestClient(web.app)
+
+    page = client.get("/app/settings")
+    assert page.status_code == 200
+    assert "先确认称呼和单位" in page.text
+    assert 'value="本机用户"' in page.text
+
+    response = client.post(
+        "/app/settings",
+        data={"display_name": "仓管 罗之之", "unit": "箱"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    assert response.headers["location"] == "/app/settings?saved=1"
+
+    saved = client.get(response.headers["location"])
+    assert saved.status_code == 200
+    assert "设置已保存；刷新后仍会保留" in saved.text
+    assert 'value="仓管 罗之之"' in saved.text
+    assert 'value="箱"' in saved.text
+
+    refreshed = client.get("/app/settings")
+    assert refreshed.status_code == 200
+    assert "设置已保存；刷新后仍会保留" not in refreshed.text
+    assert 'value="仓管 罗之之"' in refreshed.text
+    assert 'value="箱"' in refreshed.text
+
+
 def test_model_failure_keeps_text_and_writes_no_draft(tmp_path, monkeypatch):
     store = _store(tmp_path)
     store.save_ai("https://example.com/v1", "fake-model", "sk-test-1234")

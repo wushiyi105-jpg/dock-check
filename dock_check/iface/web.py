@@ -170,11 +170,11 @@ async def import_receipt(request: Request):
 async def run_product(request: Request):
     """v0.1.1 的单次对账入口，保留给旧记录和旧客户端。"""
     form = await request.form()
-    fields = {}
+    fields: dict[str, Any] = {}
     for item in PRODUCT["fields"]:
         name = item["name"]
         upload = form.get(name)
-        if upload and getattr(upload, "filename", ""):
+        if isinstance(upload, UploadFile) and upload.filename:
             fields[name] = {"filename": upload.filename, "size": 0}
         else:
             fields[name] = str(form.get(name, ""))
@@ -335,14 +335,16 @@ def me(request: Request):
 
 
 @app.get("/app/settings")
-def settings_page(request: Request):
-    return TEMPLATES.TemplateResponse(request, "settings.html", {"p": PRODUCT, "settings": load_settings(), "ai": settings_store.ai_view()})
+def settings_page(request: Request, saved: int = 0):
+    return TEMPLATES.TemplateResponse(request, "settings.html", {
+        "p": PRODUCT, "settings": load_settings(), "ai": settings_store.ai_view(), "saved": bool(saved),
+    })
 
 
 @app.post("/app/settings")
 def save_profile(display_name: str = Form("本机用户"), unit: str = Form("件")):
     save_settings(display_name, unit)
-    return RedirectResponse("/app/settings", status_code=303)
+    return RedirectResponse("/app/settings?saved=1", status_code=303)
 
 
 @app.get("/app/settings/ai")

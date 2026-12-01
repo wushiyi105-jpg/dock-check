@@ -1,5 +1,13 @@
 # 变更记录
 
+## 0.1.5 · 2026-12-01
+
+- 包级 mypy 清零：修正 `PRODUCT` 推断、送货单嵌套类型和表单上传类型，`uv run mypy dock_check` 18 个源文件 0 问题。
+- `.github/workflows/test.yml` 新增 `Mypy` step；`mypy==1.18.2` 加入 dev 依赖，CI 与本地执行同一命令。
+- `POST /app/settings` 改为 303 到 `/app/settings?saved=1`，设置页显示「设置已保存；刷新后仍会保留」；移除查询串再打开时提示消失、值保留。
+- 顶部导航新增「本机设置」入口；新增桌面和 390 手机的保存、刷新 4 张设置页截图。
+- 新增 9 张 v0.1.5 同提交截图和 `assets/evidence/dock-check-v0.1.5-ui.json`、差异 CSV / Markdown；本地 22/22、ruff、mypy、uv lock/sync 通过。
+
 ## 0.1.4 · 2026-12-01
 
 - 修复收货摘要把箱、瓶、包、只、卷直接相加的问题：新增 `unit_totals`，按单位分组输出采购 / 送货 / 实收 / 破损 / 可用 / 差异。

@@ -71,7 +71,8 @@ CLI 的 `demo` 与 Web 的收货台调用同一套 `dock_check.domain.receipts`�
 | 现场照片 | `/media/{record_id}/{filename}` | 只允许本记录引用的 JPG/PNG，5 MB 内 |
 | 旧入口 | `/app/run` | v0.1.1 单次对账兼容，旧记录仍可打开 |
 | AI 助手 | `/app/assistant` | 把粘贴文本拆成字段草稿，不代替现场实收 |
-| 设置 | `/app/settings` | 显示名、单位、模型配置 |
+| 本机设置 | `/app/settings` | 显示名、默认单位；保存后回到 `?saved=1` |
+| 模型设置 | `/app/settings/ai` | OpenAI 兼容 Base URL、模型名、Key 掩码与连接测试 |
 | 帮助 | `/help` | 数据位置、失败处理、导出说明 |
 
 ## 与 v0.1.1 的差别
@@ -91,7 +92,8 @@ CLI 的 `demo` 与 Web 的收货台调用同一套 `dock_check.domain.receipts`�
 - Python ≥3.10，FastAPI + Jinja + SQLite + SQLAlchemy + Alembic + Pydantic + Typer。
 - 分层：`domain/receipts.py` 纯规则；`app/service.py` 用例；`ports/store.py` 契约；`adapters/db.py` SQLite；`iface/` Web 与 CLI。
 - `Decimal` 计算，输出转整数基本单位；业务时间存 UTC。
-- 测试：`uv run pytest`；当前 21 条，覆盖种子、两次送货、破损 / 短少 / 未订购、单位分组、照片、409、签收和坏导入。
+- 测试：`uv run pytest`；当前 22 条，覆盖种子、两次送货、破损 / 短少 / 未订购、单位分组、设置保存、照片、409、签收和坏导入。
+- 类型检查：`uv run mypy dock_check`；18 个源文件 0 问题，CI 的 `Mypy` step 与本地同命令。
 - 迁移：`uv run alembic upgrade head`。
 
 ## 已知边界
@@ -105,18 +107,23 @@ CLI 的 `demo` 与 Web 的收货台调用同一套 `dock_check.domain.receipts`�
 
 以下为本机实跑、Playwright + Edge 无头截图，不是效果图：
 
-![今日收货 1280](assets/shots/dock-check-v0.1.4-workbench-1280.png)
+![今日收货 1280](assets/shots/dock-check-v0.1.5-workbench-1280.png)
 
-![收货台 1280](assets/shots/dock-check-v0.1.4-receipt-1280.png)
+![收货台 1280](assets/shots/dock-check-v0.1.5-receipt-1280.png)
 
-![签收后 1280](assets/shots/dock-check-v0.1.4-signed-1280.png)
+![签收后 1280](assets/shots/dock-check-v0.1.5-signed-1280.png)
 
-![打印差异单 1280](assets/shots/dock-check-v0.1.4-print-1280.png)
+![打印差异单 1280](assets/shots/dock-check-v0.1.5-print-1280.png)
 
-![手机收货台 390](assets/shots/dock-check-v0.1.4-receipt-390.png)
+![手机收货台 390](assets/shots/dock-check-v0.1.5-receipt-390.png)
+
+![桌面设置保存](assets/shots/dock-check-v0.1.5-settings-saved-1280.png)
+
+![手机设置刷新](assets/shots/dock-check-v0.1.5-settings-refreshed-390.png)
 
 - 桌面 1280、手机 390 均已跑样例主流程；单位汇总桌面为表格、手机为卡片，页面级 `scrollWidth` 等于视口。
-- 全部截图与 CSV / Markdown / 单位复算 JSON 见 `assets/shots/`、`assets/evidence/dock-check-v0.1.4-units.json`；v0.1.3 的 12 张基线截图保留未删。
+- 设置页保存返回 303 到 `/app/settings?saved=1`，显示「设置已保存」；移除查询串再打开，提示消失、值和单位仍保留。桌面与 390 手机各有保存、刷新两张截图。
+- 全部截图与 CSV / Markdown / UI 复算 JSON 见 `assets/shots/`、`assets/evidence/dock-check-v0.1.5-ui.json`；v0.1.4 的 5 张单位和 v0.1.3 的 12 张基线截图保留未删。
 
 ## 许可
 

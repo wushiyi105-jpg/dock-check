@@ -10,6 +10,8 @@ jobs:
           python-version: "3.12"
       - run: uv sync --locked
       - run: uv run ruff check .
+      - name: mypy
+        run: uv run mypy dock_check
       - name: pytest with JUnit
         run: |
           set -o pipefail

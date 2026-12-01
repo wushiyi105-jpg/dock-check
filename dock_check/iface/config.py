@@ -1,7 +1,9 @@
 """Dock Check 页面事实：标题、字段和样例。"""
+from typing import Any
+
 from dock_check.domain.receipts import SEED_FIELDS
 
-PRODUCT = {
+PRODUCT: dict[str, Any] = {
     "repo": "dock-check",
     "package": "dock_check",
     "name": "Dock Check",

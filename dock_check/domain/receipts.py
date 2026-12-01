@@ -1,4 +1,4 @@
-"""Dock Check v0.1.4：采购单、两次送货、现场实收和签收差异单。"""
+"""Dock Check：采购单、两次送货、现场实收和签收差异单。"""
 from __future__ import annotations
 
 import csv
@@ -314,7 +314,7 @@ def build_session(fields: dict[str, Any], revision: int = 1) -> dict[str, Any]:
         _parse_delivery(_text(fields.get("delivery2")), _text(fields.get("delivery2_name")) or "送货单 2")
         if _text(fields.get("delivery2")) else []
     )
-    deliveries = [
+    deliveries: list[dict[str, Any]] = [
         {"name": _text(fields.get("delivery1_name")) or "送货单 1", "rows": delivery1},
         *([{"name": _text(fields.get("delivery2_name")) or "送货单 2", "rows": delivery2}] if delivery2 else []),
     ]
