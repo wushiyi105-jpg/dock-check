@@ -1,0 +1,50 @@
+{
+  "version": "v0.1.5",
+  "commit": "ddba9c2d4f248f625e38cfffef7758b5c6bf8513",
+  "local": {
+    "ruff": "passed",
+    "mypy": {
+      "command": "uv run mypy dock_check",
+      "source_files": 18,
+      "errors": 0
+    },
+    "pytest": {
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "time_seconds": 1.910,
+      "junit": "D:\\agent-portfolio\\_new24\\_tmp\\dock-check-v015-final-pytest.xml"
+    },
+    "uv_lock_check": "passed",
+    "uv_sync_locked": "passed",
+    "lock_source": "https://pypi.org/simple",
+    "lock_aliyun_occurrences": 0
+  },
+  "ci": {
+    "run_id": 46615620318,
+    "job_id": 142531811648,
+    "job_name": "test",
+    "conclusion": "success",
+    "head_sha": "ddba9c2d4f248f625e38cfffef7758b5c6bf8513",
+    "steps": {
+      "uv sync --locked": "success",
+      "uv run ruff check .": "success",
+      "mypy": "success",
+      "pytest with JUnit": "success"
+    },
+    "junit": {
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "time_seconds": 1.733
+    },
+    "artifact": {
+      "id": 15470851026,
+      "name": "pytest-report",
+      "size_in_bytes": 1269,
+      "sha256": "325fb0fe98102d0f2c6f7b733fb5bf021272e051c5da171111ed69b3d862f266"
+    }
+  }
+}

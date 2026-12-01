@@ -16,6 +16,7 @@
 - `uv run mypy dock_check`：Success，18 个源文件 0 问题。
 - `uv run pytest -q`：**22 passed**，本地 JUnit 22/22、0 失败/0 错误/0 跳过，1.910s。
 - `uv lock --check`、`uv sync --locked`：通过；`uv.lock` 使用 PyPI 源，Aliyun 计数 0。
+- 主分支 CI：run `46615620318` / job `142531811648`，success；`Mypy` step success，pytest step success，JUnit **22/22**、0 失败/0 错误/0 跳过，1.733s；artifact `15470851026`，ZIP SHA-256 `325fb0fe98102d0f2c6f7b733fb5bf021272e051c5da171111ed69b3d862f266`。
 - 设置页：桌面保存 POST 303，URL `?saved=1`，提示可见；去掉查询串重开，提示消失、值保留。手机 390 同样通过，`inner=doc=body=390`。
 - 样例：8 行、2 张送货单、5 个单位分组；包 30/30/30、瓶 20/18/16（破损 2）、箱 4/5/5、只 100/100/100、卷 3/3/3；CSV 8 行都有 `unit`，A-500 为箱。
 - 截图：`assets/shots/dock-check-v0.1.5-settings-saved-1280.png`、`settings-refreshed-1280.png`、`settings-saved-390.png`、`settings-refreshed-390.png`、`workbench-1280.png`、`receipt-1280.png`、`signed-1280.png`、`print-1280.png`、`receipt-390.png`。
@@ -31,5 +32,6 @@
 ## 资产
 
 - `assets/evidence/dock-check-v0.1.5-ui.json`：设置保存/刷新、单位汇总、CSV、打印和 9 张截图的尺寸/哈希。
+- `assets/evidence/dock-check-v0.1.5-ci.json`：本地与 CI 的 ruff / mypy / pytest / artifact 记录。
 - `assets/evidence/dock-check-v0.1.5-diff.csv` / `.md`：本次样例的差异单。
 - `scripts/capture_settings_v015.py`：复现脚本（需 Playwright 解释器）。
