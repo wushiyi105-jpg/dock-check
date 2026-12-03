@@ -371,3 +371,28 @@ def test_plan_reads_actual_tool_result_and_changes_next_action():
     assert clean_last["result"]["count"] == 0
     assert seeded["stop_reason"] == "finished"
     assert clean["stop_reason"] == "finished"
+
+class ObservationModel(ReviewModel):
+    def plan_receipt(self, context, history):
+        last = history[-1]
+        if last["tool"] == "receipt_context":
+            if "0 行异常" not in str((last.get("result") or {}).get("summary", "")):
+                return {"action": "discrepancy_lines", "args": {}, "reason": "观察到问题"}
+            return {"action": "finish", "args": {}, "reason": "未观察到问题"}
+        return {"action": "finish", "args": {}, "reason": "结束"}
+
+
+def test_same_planner_branches_on_real_tool_result():
+    from dock_check.app.service import execute_receipt
+    from test_ai_review import _pending_receipt_fields
+
+    problem = run_review(
+        execute_receipt(_pending_receipt_fields())["result"], ObservationModel(), "rec-problem", "fake-model"
+    )
+    clean_fields = {"po_name": "PO-CLEAN", "order": "sku,品名,数量,单位,箱规\nA-1,纸巾,10,箱,1", "delivery1_name": "送货单 1", "delivery1": "sku,品名,数量,单位,破损,备注\nA-1,纸巾,10,箱,0,", "delivery2_name": "", "delivery2": "", "damage": "", "actuals": "A-1,10"}
+    clean = run_review(execute_receipt(clean_fields)["result"], ObservationModel(), "rec-clean", "fake-model")
+    assert problem["tool_trace"][1]["tool"] == "discrepancy_lines"
+    assert clean["tool_trace"][1]["tool"] == "finish"
+
+
+
