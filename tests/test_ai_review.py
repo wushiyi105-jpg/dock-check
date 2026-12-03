@@ -383,8 +383,9 @@ class ObservationModel(ReviewModel):
 
 
 def test_same_planner_branches_on_real_tool_result():
-    from dock_check.app.service import execute_receipt
     from test_ai_review import _pending_receipt_fields
+
+    from dock_check.app.service import execute_receipt
 
     problem = run_review(
         execute_receipt(_pending_receipt_fields())["result"], ObservationModel(), "rec-problem", "fake-model"
