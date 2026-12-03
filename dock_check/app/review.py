@@ -3,11 +3,12 @@
 模型只读应用层给的收据摘要和工具结果；数量、差异、可用数均由
 `domain.receipts` 计算。工具不接受任意 SQL、文件路径或未登记动作。
 """
+
 from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
@@ -133,11 +134,17 @@ def _claim_basis(context: dict[str, Any]) -> dict[str, Any]:
     pending_lines: list[dict[str, Any]] = []
     for line in context["lines"]:
         if not line["counted"]:
-            pending_lines.append({
-                "line_no": line["line_no"], "sku": line["sku"], "name": line["name"], "unit": line["unit"],
-                "ordered": int(line["ordered"]), "status": line["status"],
-                "reason": "尚未盘点，实收数量未知；未计入短少、多送或未订购",
-            })
+            pending_lines.append(
+                {
+                    "line_no": line["line_no"],
+                    "sku": line["sku"],
+                    "name": line["name"],
+                    "unit": line["unit"],
+                    "ordered": int(line["ordered"]),
+                    "status": line["status"],
+                    "reason": "尚未盘点，实收数量未知；未计入短少、多送或未订购",
+                }
+            )
             continue
         short = max(0, int(line["ordered"]) - int(line["usable"])) if int(line["ordered"]) else 0
         over = max(0, int(line["usable"]) - int(line["ordered"])) if int(line["ordered"]) else 0
@@ -146,14 +153,28 @@ def _claim_basis(context: dict[str, Any]) -> dict[str, Any]:
         if not any((short, over, unordered, damaged)):
             continue
         item = {
-            "line_no": line["line_no"], "sku": line["sku"], "name": line["name"], "unit": line["unit"],
-            "short": short, "over": over, "unordered": unordered, "damaged": damaged,
+            "line_no": line["line_no"],
+            "sku": line["sku"],
+            "name": line["name"],
+            "unit": line["unit"],
+            "short": short,
+            "over": over,
+            "unordered": unordered,
+            "damaged": damaged,
             "status": line["status"],
         }
         lines.append(item)
-        bucket = buckets.setdefault(line["unit"], {
-            "unit": line["unit"], "short": 0, "over": 0, "unordered": 0, "damaged": 0, "lines": 0,
-        })
+        bucket = buckets.setdefault(
+            line["unit"],
+            {
+                "unit": line["unit"],
+                "short": 0,
+                "over": 0,
+                "unordered": 0,
+                "damaged": 0,
+                "lines": 0,
+            },
+        )
         bucket["short"] += short
         bucket["over"] += over
         bucket["unordered"] += unordered
@@ -174,7 +195,9 @@ def _claim_basis(context: dict[str, Any]) -> dict[str, Any]:
 
 
 def _basis_summary(
-    units: list[dict[str, Any]], lines: list[dict[str, Any]], pending_lines: list[dict[str, Any]],
+    units: list[dict[str, Any]],
+    lines: list[dict[str, Any]],
+    pending_lines: list[dict[str, Any]],
 ) -> str:
     parts = []
     for unit in units:
@@ -214,7 +237,8 @@ def _tool_discrepancy_lines(context: dict[str, Any], args: dict[str, Any]) -> di
     if bad:
         raise ReviewError(f"不支持的差异状态：{', '.join(bad)}")
     rows = [
-        line for line in context["lines"]
+        line
+        for line in context["lines"]
         if line["status"] != "一致" and (not statuses or line["status"] in {str(x) for x in statuses})
     ]
     return {
@@ -230,7 +254,11 @@ def _tool_line_context(context: dict[str, Any], args: dict[str, Any]) -> dict[st
         return {
             "line": line,
             "calculated": {
-                "short": 0, "over": 0, "unordered": 0, "damaged": 0, "confirmed": False,
+                "short": 0,
+                "over": 0,
+                "unordered": 0,
+                "damaged": 0,
+                "confirmed": False,
             },
             "pending": True,
             "summary": f"{line['sku']} 行 {line['line_no']}：待登记，实收数量未知，未计入短少",
@@ -312,7 +340,9 @@ def _resolve_source(context: dict[str, Any], history: list[dict[str, Any]], sour
     return None
 
 
-def _normalize_citations(context: dict[str, Any], history: list[dict[str, Any]], raw: list[Citation]) -> tuple[list[dict[str, str]], list[str]]:
+def _normalize_citations(
+    context: dict[str, Any], history: list[dict[str, Any]], raw: list[Citation]
+) -> tuple[list[dict[str, str]], list[str]]:
     citations: list[dict[str, str]] = []
     dropped: list[str] = []
     seen: set[str] = set()
@@ -349,7 +379,9 @@ def _parse_judgment(payload: dict[str, Any], context: dict[str, Any], history: l
     }
 
 
-def _parse_explanation(payload: dict[str, Any], context: dict[str, Any], history: list[dict[str, Any]]) -> dict[str, Any]:
+def _parse_explanation(
+    payload: dict[str, Any], context: dict[str, Any], history: list[dict[str, Any]]
+) -> dict[str, Any]:
     try:
         explanation = Explanation.model_validate(payload)
     except ValidationError as exc:
@@ -383,7 +415,7 @@ def _parse_claim(payload: dict[str, Any], context: dict[str, Any], history: list
     if pending_count:
         pending_notice = f"待核实：{pending_count} 行尚未盘点，未计入本次短少；请盘点后再确认索赔数量。"
         if pending_notice not in body:
-            body = (body[:MAX_TEXT - len(pending_notice) - 2].rstrip() + "\n\n" + pending_notice).strip()
+            body = (body[: MAX_TEXT - len(pending_notice) - 2].rstrip() + "\n\n" + pending_notice).strip()
     return {
         "title": claim.title,
         "body": body,
@@ -402,12 +434,21 @@ def run_review(
     model_label: str = "",
     *,
     include_notes: bool = False,
+    tool_executor: Callable[..., Any] | None = None,
 ) -> dict[str, Any]:
+    tool_call = tool_executor or execute_tool
+
     context = build_context({**result, "id": receipt_id}, include_notes=include_notes)
-    first = execute_tool("receipt_context", {}, context)
-    history: list[dict[str, Any]] = [{
-        "step": 1, "tool": "receipt_context", "args": {}, "summary": first["quick_summary"], "result": first,
-    }]
+    first = tool_call("receipt_context", {}, context)
+    history: list[dict[str, Any]] = [
+        {
+            "step": 1,
+            "tool": "receipt_context",
+            "args": {},
+            "summary": first["quick_summary"],
+            "result": first,
+        }
+    ]
     stop_reason = "step_limit"
     for step_no in range(2, MAX_STEPS + 1):
         try:
@@ -420,10 +461,15 @@ def run_review(
             break
         if decision.action == "finish":
             stop_reason = "finished"
-            history.append({
-                "step": step_no, "tool": "finish", "args": {},
-                "summary": decision.reason or "模型判断资料已足够，结束规划", "result": {},
-            })
+            history.append(
+                {
+                    "step": step_no,
+                    "tool": "finish",
+                    "args": {},
+                    "summary": decision.reason or "模型判断资料已足够，结束规划",
+                    "result": {},
+                }
+            )
             break
         key = (decision.action, json.dumps(decision.args, ensure_ascii=False, sort_keys=True))
         if any(
@@ -432,25 +478,39 @@ def run_review(
             for item in history
         ):
             stop_reason = "duplicate_action"
-            history.append({
-                "step": step_no, "tool": decision.action, "args": decision.args,
-                "error": "重复调用同一工具和参数，已停止", "summary": "重复动作，已停止",
-            })
+            history.append(
+                {
+                    "step": step_no,
+                    "tool": decision.action,
+                    "args": decision.args,
+                    "error": "重复调用同一工具和参数，已停止",
+                    "summary": "重复动作，已停止",
+                }
+            )
             break
         try:
-            tool_result = execute_tool(decision.action, decision.args, context)
+            tool_result = tool_call(decision.action, decision.args, context)
         except ReviewError as exc:
             stop_reason = "tool_error"
-            history.append({
-                "step": step_no, "tool": decision.action, "args": decision.args,
-                "error": str(exc), "summary": f"工具失败：{exc}",
-            })
+            history.append(
+                {
+                    "step": step_no,
+                    "tool": decision.action,
+                    "args": decision.args,
+                    "error": str(exc),
+                    "summary": f"工具失败：{exc}",
+                }
+            )
             continue
-        history.append({
-            "step": step_no, "tool": decision.action, "args": decision.args,
-            "summary": str(tool_result.get("summary") or "工具返回结果"),
-            "result": tool_result,
-        })
+        history.append(
+            {
+                "step": step_no,
+                "tool": decision.action,
+                "args": decision.args,
+                "summary": str(tool_result.get("summary") or "工具返回结果"),
+                "result": tool_result,
+            }
+        )
         stop_reason = "max_steps"
     if stop_reason == "step_limit":
         stop_reason = "max_steps"
@@ -458,7 +518,10 @@ def run_review(
     explanation = _parse_explanation(client.explain_receipt(context, history, judgment), context, history)
     claim = _parse_claim(client.generate_claim(context, history, judgment, explanation), context, history)
     severity_label = {
-        "none": "无异常", "low": "低", "medium": "中", "high": "高",
+        "none": "无异常",
+        "low": "低",
+        "medium": "中",
+        "high": "高",
     }.get(judgment["severity"], judgment["severity"])
     return {
         "mode": "receipt-review",
@@ -473,7 +536,8 @@ def run_review(
         "model_label": model_label,
         "sent_scope": {
             "include_notes": include_notes,
-            "fields": "单据摘要、SKU、品名、单位、采购/送货/实收/破损/可用/差异/状态" + ("、行备注" if include_notes else ""),
+            "fields": "单据摘要、SKU、品名、单位、采购/送货/实收/破损/可用/差异/状态"
+            + ("、行备注" if include_notes else ""),
             "excluded": "照片、签收人、模型 Key、原始表单和联系方式",
         },
         "judgment": judgment,
@@ -487,6 +551,13 @@ def run_review(
 
 
 __all__ = [
-    "ALLOWED_TOOLS", "Claim", "Explanation", "Judgment", "PlanDecision", "ReviewError",
-    "build_context", "execute_tool", "run_review",
+    "ALLOWED_TOOLS",
+    "Claim",
+    "Explanation",
+    "Judgment",
+    "PlanDecision",
+    "ReviewError",
+    "build_context",
+    "execute_tool",
+    "run_review",
 ]

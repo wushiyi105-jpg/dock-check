@@ -3,13 +3,13 @@
 {% block body %}
 <main class="shell">
   <section class="hero small">
-    <a class="backlink" href="/app/records/{{ task.run_id }}">← 回到箱单</a>
+    <a class="backlink" href="/app/receipts/{{ task.run_id }}">← 回到收货台</a>
     <span class="rule">AI 复核任务 · {{ task.task_id }}</span>
     <h1>
       {% if task.status == 'done' %}复核已完成
       {% elif task.status == 'cancelled' %}复核已取消
       {% elif task.status == 'paused' %}复核已暂停，可恢复
-      {% elif task.status == 'stale' %}源箱单已变化，需重新发起
+      {% elif task.status == 'stale' %}源收货台已变化，需重新发起
       {% elif task.status == 'config_changed' %}模型目的地已变化，需重新确认
       {% else %}复核进行中{% endif %}
     </h1>
@@ -40,7 +40,7 @@
       </form>
       {% endif %}
     </div>
-    <p class="fine">取消后不会再发起模型调用；源箱单版本变化时任务停在 stale，不沿用旧结论。</p>
+    <p class="fine">取消后不会再发起模型调用；源收货台版本变化时任务停在 stale，不沿用旧结论。</p>
   </section>
 
   <section class="card">

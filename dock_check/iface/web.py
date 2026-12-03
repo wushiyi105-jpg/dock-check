@@ -33,6 +33,9 @@ SLUG = PRODUCT.get("slug") or PRODUCT.get("repo") or "dock-check"
 KIND = PRODUCT.get("kind") or SLUG
 settings_store = SettingsStore(SETTINGS_PATH)
 TEMPLATES = Jinja2Templates(directory=str(ROOT / "templates"))
+TEMPLATES.env.globals["config_fingerprint"] = (
+    lambda: review_task.config_fingerprint(settings_store.ai_config() or {})
+)
 TEMPLATES.env.globals["p"] = PRODUCT
 
 app = FastAPI(title=PRODUCT["name"])
@@ -218,7 +221,7 @@ def review_page(request: Request, record_id: str):
 
 
 @app.post("/app/receipts/{record_id}/review")
-def review_run(request: Request, record_id: str, confirm_send: str = Form(""), include_notes: str = Form("")):
+def review_run(request: Request, record_id: str, confirm_send: str = Form(""), include_notes: str = Form(""), config_fingerprint: str = Form("")):
     rec = _receipt(record_id)
     if rec is None:
         return PlainTextResponse("收货单不存在", status_code=404)
@@ -228,6 +231,8 @@ def review_run(request: Request, record_id: str, confirm_send: str = Form(""), i
             "rec": rec, "review": None, "ai": ai, "error": "请先勾选确认发送范围，再让模型复核。", "saved": False,
         }, status_code=400)
     config = settings_store.ai_config()
+    if config is None or config_fingerprint != review_task.config_fingerprint(config):
+        return PlainTextResponse("确认页已过期；请重新打开确认页后再发送。", status_code=409)
     if config is None:
         return TEMPLATES.TemplateResponse(request, "review.html", {
             "rec": rec, "review": None, "ai": ai, "error": "尚未保存完整的 Base URL、模型名和 Key；请先到模型设置，或继续手工核对。", "saved": False,
@@ -254,6 +259,9 @@ def _drive_task(state: dict[str, Any], rec: dict[str, Any], config: dict[str, st
         review_task.save_task(st, expected)
 
     state = review_task.drive(state, rec, build_model_client(config), config, save)
+    if state["status"] == "done" and not state.get("review_id"):
+        _save_completed_review(state)
+        return state
     expected = int(state["version"])
     state["version"] = expected + 1
     review_task.save_task(state, expected)
@@ -264,7 +272,7 @@ def _save_completed_review(state: dict[str, Any]) -> str:
     if state.get("review_id"):
         return str(state["review_id"])
     review = dict(state.get("result") or {})
-    review_id = uuid4().hex[:12]
+    review_id = f"review-{state['task_id']}"
     store.save(
         "receipt-review", "draft",
         state.get("fields") or {"source_record_id": state["run_id"], "revision": 1},
@@ -336,6 +344,12 @@ def review_task_reconfirm(task_id: str):
 
 @app.post("/app/review-tasks/{task_id}/resume")
 def review_task_resume(task_id: str):
+    state = review_task.get_task(task_id)
+    if state is not None:
+        try:
+            review_task.resume_task(state)
+        except review_task.TaskConflict:
+            pass
     return review_task_advance(task_id)
 
 

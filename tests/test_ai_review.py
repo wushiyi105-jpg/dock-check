@@ -12,6 +12,11 @@ from dock_check.iface import web
 from dock_check.iface.settings_store import SettingsStore
 
 
+def _fp() -> str:
+    from dock_check.iface import web
+    return web.review_task.config_fingerprint(web.settings_store.ai_config() or {})
+
+
 class ReviewModel:
     def __init__(self, *, invalid_citation: bool = False):
         self.plan_calls = 0
@@ -199,7 +204,7 @@ def test_review_trajectory_judgment_explanation_and_editable_claim(tmp_path, mon
 
     response = client.post(
         f"/app/receipts/{receipt_id}/review",
-        data={"confirm_send": "1", "include_notes": "0"},
+        data={"confirm_send": "1", "config_fingerprint": _fp(), "include_notes": "0"},
         follow_redirects=False,
     )
     assert response.status_code == 303
@@ -315,7 +320,7 @@ def test_stale_claim_save_returns_409_and_preserves_edit(tmp_path, monkeypatch):
     client = TestClient(web.app)
     response = client.post(
         f"/app/receipts/{receipt_id}/review",
-        data={"confirm_send": "1", "include_notes": "0"},
+        data={"confirm_send": "1", "config_fingerprint": _fp(), "include_notes": "0"},
         follow_redirects=False,
     )
     assert response.status_code == 303
