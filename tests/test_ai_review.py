@@ -424,3 +424,33 @@ def test_same_planner_branches_on_real_tool_result():
     clean = run_review(execute_receipt(clean_fields)["result"], ObservationModel(), "rec-clean", "fake-model")
     assert problem["tool_trace"][1]["tool"] == "discrepancy_lines"
     assert clean["tool_trace"][1]["tool"] == "finish"
+
+
+class ErrorThenRecoverModel(ReviewModel):
+    """第一次故意请求越界行，读到工具错误后才结束。"""
+
+    def plan_receipt(self, context, history):
+        last = history[-1]
+        if last["tool"] == "receipt_context":
+            return {"action": "line_context", "args": {"line_no": 999}, "reason": "先请求一个不存在的行"}
+        if last.get("error"):
+            return {"action": "finish", "args": {}, "reason": "已读到工具错误，停止规划"}
+        raise AssertionError(f"未预期的历史：{last}")
+
+
+def test_same_planner_recovers_from_controlled_tool_error():
+    from test_ai_review import _pending_receipt_fields
+
+    from dock_check.app.service import execute_receipt
+
+    result = run_review(
+        execute_receipt(_pending_receipt_fields())["result"],
+        ErrorThenRecoverModel(),
+        "rec-error",
+        "fake-model",
+    )
+    assert result["tool_trace"][1]["tool"] == "line_context"
+    assert "找不到行号" in result["tool_trace"][1]["error"]
+    assert result["tool_trace"][2]["tool"] == "finish"
+    assert result["stop_reason"] == "finished"
+    assert result["judgment"]["severity"] in {"none", "low", "medium", "high"}
