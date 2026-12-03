@@ -1,5 +1,11 @@
 # 变更记录
 
+## 0.1.8 · 2026-12-03
+
+- 按 R2 增加可恢复 AI 复核任务：每次模型/工具调用成功即写检查点，进程退出或请求中断后从第一个未完成调用继续，已完成步骤不重复执行；任务支持暂停恢复、取消、幂等键、并发 version 条件写、8 次成功模型调用与 15 分钟预算，配置指纹变化需重新确认。
+- 按 R8 在确认页与任务页显示本次请求目的地主机和模型名。
+- 版本 0.1.8。
+
 ## 0.1.7 · 2026-12-02
 
 - 修复待登记行被当成短少：`line_context` 返回 `pending=true`、`calculated.confirmed=false`、短少 0；`claim_basis` 把待登记行放入 `pending_lines` 并排除出金额汇总。
@@ -59,3 +65,4 @@
 - CLI：`python -m dock_check web`、`python -m dock_check demo`。
 - SQLite 持久化与 Alembic 初始迁移。
 - 规则与 Web 测试 7 条。
+

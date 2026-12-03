@@ -27,6 +27,7 @@
     <article class="card">
       <div class="cardhead"><h2>复核前确认</h2><span class="pill {{ 'ok' if ai.configured else 'warn' }}">{{ '模型已配置' if ai.configured else '模型未配置' }}</span></div>
       <p>本次会发送：单据摘要、SKU、品名、单位、采购/送货/实收/破损/可用/差异/状态。</p>
+<p class="fine">本次请求目的地：<code>{{ ai.base_url or '未配置' }}</code> · 模型：<code>{{ ai.model or '未配置' }}</code>。只有勾选并提交后才会发出请求。</p>
       <p class="muted">默认不发送行备注；照片、签收人、Key、原始表单和联系方式不会发送。模型供应商由你在模型设置里填写。</p>
       <form method="post" action="/app/receipts/{{ rec.id }}/review">
         <label class="checkline"><input type="checkbox" name="include_notes" value="1"> 同时发送本单行备注（可能含现场人员写的文字）</label>
@@ -118,3 +119,4 @@
   {% endif %}
 </main>
 {% endblock %}
+
