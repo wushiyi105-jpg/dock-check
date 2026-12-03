@@ -71,7 +71,13 @@ class CleanModel(ReviewModel):
         return {"action": "finish", "args": {}, "reason": "没有异常"}
 
     def judge_receipt(self, context, history):
-        return {"severity": "none", "categories": [], "rationale": "所有行一致。", "citations": [{"source": "summary"}], "uncertainties": []}
+        return {
+            "severity": "none",
+            "categories": [],
+            "rationale": "所有行一致。",
+            "citations": [{"source": "summary"}],
+            "uncertainties": [],
+        }
 
 
 class ToolResultDrivenModel(ReviewModel):
@@ -96,8 +102,11 @@ class ToolResultDrivenModel(ReviewModel):
 
     def judge_receipt(self, context, history):
         return {
-            "severity": "low", "categories": ["差异"], "rationale": "按工具轨迹判断。",
-            "citations": [{"source": "summary"}], "uncertainties": [],
+            "severity": "low",
+            "categories": ["差异"],
+            "rationale": "按工具轨迹判断。",
+            "citations": [{"source": "summary"}],
+            "uncertainties": [],
         }
 
     def explain_receipt(self, context, history, judgment):
@@ -114,7 +123,9 @@ class PendingClaimModel(ReviewModel):
 
     def judge_receipt(self, context, history):
         return {
-            "severity": "high", "categories": ["短少"], "rationale": "A-2 缺货 5 盒，A-3 短少 2 瓶；A-1 待登记。",
+            "severity": "high",
+            "categories": ["短少"],
+            "rationale": "A-2 缺货 5 盒，A-3 短少 2 瓶；A-1 待登记。",
             "citations": [{"source": "line:1.counted"}, {"source": "line:2.diff"}],
             "uncertainties": [],
         }
@@ -122,7 +133,8 @@ class PendingClaimModel(ReviewModel):
     def explain_receipt(self, context, history, judgment):
         return {
             "summary": "已盘点行有短少；待登记行尚未盘点。",
-            "points": ["A-2 缺货 5 盒", "A-3 短少 2 瓶"], "citations": [{"source": "unit:盒.short"}],
+            "points": ["A-2 缺货 5 盒", "A-3 短少 2 瓶"],
+            "citations": [{"source": "unit:盒.short"}],
             "uncertainty": "",
         }
 
@@ -205,7 +217,10 @@ def test_review_trajectory_judgment_explanation_and_editable_claim(tmp_path, mon
     review_id = review_path.rsplit("/", 1)[-1]
     saved = client.post(
         f"/app/reviews/{review_id}/claim",
-        data={"claim_body": "请贵司于本周内补送 A-300 垃圾袋 1 箱，并确认 A-200 破损 2 瓶的处理。", "expected_revision": "1"},
+        data={
+            "claim_body": "请贵司于本周内补送 A-300 垃圾袋 1 箱，并确认 A-200 破损 2 瓶的处理。",
+            "expected_revision": "1",
+        },
         follow_redirects=False,
     )
     assert saved.status_code == 303
@@ -343,7 +358,10 @@ def test_plan_reads_actual_tool_result_and_changes_next_action():
     seeded_model = ToolResultDrivenModel()
     seeded = run_review(seeded_data["result"], seeded_model, seeded_data["id"], "fake-model")
     assert [step["tool"] for step in seeded["tool_trace"]] == [
-        "receipt_context", "discrepancy_lines", "claim_basis", "finish",
+        "receipt_context",
+        "discrepancy_lines",
+        "claim_basis",
+        "finish",
     ]
 
     clean_fields = {
@@ -360,7 +378,9 @@ def test_plan_reads_actual_tool_result_and_changes_next_action():
     clean_model = ToolResultDrivenModel()
     clean = run_review(clean_data["result"], clean_model, clean_data["id"], "fake-model")
     assert [step["tool"] for step in clean["tool_trace"]] == [
-        "receipt_context", "discrepancy_lines", "finish",
+        "receipt_context",
+        "discrepancy_lines",
+        "finish",
     ]
 
     seeded_last = seeded_model.histories[1][-1]
@@ -371,6 +391,7 @@ def test_plan_reads_actual_tool_result_and_changes_next_action():
     assert clean_last["result"]["count"] == 0
     assert seeded["stop_reason"] == "finished"
     assert clean["stop_reason"] == "finished"
+
 
 class ObservationModel(ReviewModel):
     def plan_receipt(self, context, history):
@@ -390,10 +411,16 @@ def test_same_planner_branches_on_real_tool_result():
     problem = run_review(
         execute_receipt(_pending_receipt_fields())["result"], ObservationModel(), "rec-problem", "fake-model"
     )
-    clean_fields = {"po_name": "PO-CLEAN", "order": "sku,品名,数量,单位,箱规\nA-1,纸巾,10,箱,1", "delivery1_name": "送货单 1", "delivery1": "sku,品名,数量,单位,破损,备注\nA-1,纸巾,10,箱,0,", "delivery2_name": "", "delivery2": "", "damage": "", "actuals": "A-1,10"}
+    clean_fields = {
+        "po_name": "PO-CLEAN",
+        "order": "sku,品名,数量,单位,箱规\nA-1,纸巾,10,箱,1",
+        "delivery1_name": "送货单 1",
+        "delivery1": "sku,品名,数量,单位,破损,备注\nA-1,纸巾,10,箱,0,",
+        "delivery2_name": "",
+        "delivery2": "",
+        "damage": "",
+        "actuals": "A-1,10",
+    }
     clean = run_review(execute_receipt(clean_fields)["result"], ObservationModel(), "rec-clean", "fake-model")
     assert problem["tool_trace"][1]["tool"] == "discrepancy_lines"
     assert clean["tool_trace"][1]["tool"] == "finish"
-
-
-
